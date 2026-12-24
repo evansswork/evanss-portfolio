@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const CONTENT = ['profile', 'settings', 'experience', 'projects', 'skills', 'education', 'certificates', 'achievements', 'playbook'];
+const CONTENT = ['profile', 'settings', 'experience', 'projects', 'skills', 'education', 'certificates', 'achievements', 'services'];
 // diimpor ulang setiap kali (dengan ?t=) supaya suntingan konten langsung terlihat di mode dev
 const fresh = (file) => import(`${pathToFileURL(resolve(file)).href}?t=${Date.now()}`);
 const exists = (path) => existsSync(resolve('public', String(path).replace(/^\//, '')));

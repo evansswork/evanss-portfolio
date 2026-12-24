@@ -1,5 +1,7 @@
 // Menyusun HTML halaman utama dari data di content/. Dijalankan saat build (dan tiap muat ulang di mode dev)
 // oleh scripts/vite-plugins.mjs, jadi browser menerima halaman yang sudah jadi tanpa menunggu JavaScript.
+import * as simpleIcons from 'simple-icons';
+import { cvFile } from './render-shared.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -8,25 +10,43 @@ const monthIndex = (ym) => { const [y, m] = ym.split('-').map(Number); return y 
 const monthName = (i) => `${MON[i % 12]} ${Math.floor(i / 12)}`;
 const host = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
+// Logo merek dari paket simple-icons, ditanam sebagai SVG saat build. Merek yang tidak ada → huruf awal.
+const ICONS = new Map(Object.values(simpleIcons).filter((i) => i?.slug).map((i) => [i.slug, i.path]));
+const logo = (slug, name) => (ICONS.has(slug)
+  ? `<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS.get(slug)}"/></svg>`
+  : `<span class="logo logo--text" aria-hidden="true">${esc(name.length <= 2 ? name : name.slice(0, 1))}</span>`);
+
+
 /**
- * @param {object} data isi content/ (profile, experienceGroups, projects, skills, education, certificates, achievements, playbook)
+ * @param {object} data isi content/ (profile, experienceGroups, projects, services, skills, education, certificates, achievements)
  * @param {{ exists: (path: string) => boolean, now?: Date }} env exists('/images/x.webp') → apakah file ada di public/
  */
 export function renderSite(data, { exists, now = new Date() }) {
-  const { profile, experienceGroups, projects, skills, education, certificates, achievements, playbook } = data;
+  const { profile, experienceGroups, projects, services, skills, education, certificates, achievements } = data;
   const roles = experienceGroups.flatMap((g) => g.items);
   const C = profile.contacts;
+  const bySlug = (slug) => projects.find((p) => p.slug === slug);
 
   // 'case:slug' | 'xp:id' | 'file:/x.pdf' | 'url:https://…' → atribut tautan + teks. File yang belum ada = tanpa tautan.
   const proof = (ref = '') => {
     const cut = ref.indexOf(':');
     const kind = ref.slice(0, cut), key = ref.slice(cut + 1);
-    if (kind === 'case' && projects.some((p) => p.slug === key)) return { attrs: `href="#case-${esc(key)}"`, text: 'Case study' };
+    if (kind === 'case' && bySlug(key)) return { attrs: `href="#case-${esc(key)}"`, text: 'Case study' };
     if (kind === 'xp' && roles.some((x) => x.id === key)) return { attrs: `href="#role-${esc(key)}"`, text: 'Role details' };
     if (kind === 'file' && exists(key)) return { attrs: `href="${esc(key)}" target="_blank" rel="noopener"`, text: 'Document (PDF)' };
     if (kind === 'url') return { attrs: `href="${esc(key)}" target="_blank" rel="noopener"`, text: 'Source' };
     return null;
   };
+  const fmt = (v, ch) => (ch.format === 'compact'
+    ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
+    : `${ch.prefix || ''}${Number(v).toLocaleString('en-US', { minimumFractionDigits: ch.decimals ?? 0, maximumFractionDigits: ch.decimals ?? 0 })}${ch.suffix || ''}`);
+
+  // CV: PDF sekali klik kalau filenya sudah dibuat (npm run assets); kalau belum, tautan ke halaman /cv.
+  const pdf = { marketing: cvFile(profile, 'marketing'), tech: cvFile(profile, 'tech') };
+  const hasPdf = exists(pdf.marketing) && exists(pdf.tech);
+  const cvButton = (cls) => (hasPdf
+    ? `<a class="${cls}" href="${esc(pdf.marketing)}" data-cv download>Download CV</a>`
+    : `<a class="${cls}" href="/cv">View CV</a>`);
 
   // ---------- Hero (dengan angka utama di dasarnya) ----------
   const hero = `
@@ -39,7 +59,7 @@ export function renderSite(data, { exists, now = new Date() }) {
         <p class="hero__intro">${esc(profile.intro)}</p>
         <p class="hero__cta">
           <a class="btn btn--light" href="#contact">Get in touch</a>
-          <a class="btn btn--ghost" href="/cv">View CV</a>
+          ${cvButton('btn btn--ghost')}
         </p>
       </div>
       <figure class="hero__portrait brackets">
@@ -61,6 +81,14 @@ export function renderSite(data, { exists, now = new Date() }) {
     </div>
   </section>`;
 
+  // ---------- Brand & tim yang pernah dibantu (baris berjalan) ----------
+  const clientList = (hidden) => `<ul${hidden ? ' aria-hidden="true"' : ''}>${roles.filter((x) => x.type === 'work').map((x) => `<li><a href="#role-${esc(x.id)}"${hidden ? ' tabindex="-1"' : ''}>${esc(x.short || x.company)}</a></li>`).join('')}</ul>`;
+  const clients = `
+  <section class="clients" aria-labelledby="clients-h">
+    <h2 class="clients__label wrap" id="clients-h">Brands and teams I have worked with</h2>
+    <div class="clients__view"><div class="clients__track">${clientList(false)}${clientList(true)}</div></div>
+  </section>`;
+
   // ---------- About ----------
   const ongoing = roles.filter((x) => !x.end).sort((a, b) => b.start.localeCompare(a.start));
   const about = `
@@ -76,15 +104,62 @@ export function renderSite(data, { exists, now = new Date() }) {
     </div>
   </section>`;
 
-  // ---------- Selected work: daftar + panel pratinjau ----------
+  // ---------- What I do: dua jalur, dipilih lewat saklar "Hiring for" ----------
+  const servicesHtml = `
+  <section class="section services" id="services" aria-labelledby="services-h">
+    <div class="wrap">
+      <div class="section__head">
+        <h2 id="services-h" data-reveal>What I do</h2>
+        <div class="focus" role="group" aria-label="Show what fits the role you are hiring for">
+          <span class="focus__label">Hiring for</span>
+          ${services.map((t, i) => `<button type="button" data-focus="${esc(t.focus)}" data-cv="${esc(pdf[t.focus])}" aria-pressed="${i === 0}">${esc(t.label)}</button>`).join('')}
+        </div>
+      </div>
+      ${services.map((t, i) => `
+      <div class="services__track${i === 0 ? ' is-on' : ''}" data-track="${esc(t.focus)}">
+        <h3 class="services__label">${esc(t.label)}</h3>
+        <p class="services__lead">${esc(t.lead)}</p>
+        <ul class="services__list">
+          ${t.items.map((s) => {
+            const p = bySlug(s.proof.replace('case:', ''));
+            return `<li><a class="service" href="#case-${esc(p.slug)}"><span class="service__title">${esc(s.title)}</span><span class="service__text">${esc(s.text)}</span><span class="service__proof"><b>${esc(p.result)}</b><span>${esc(p.title)}</span></span></a></li>`;
+          }).join('')}
+        </ul>
+      </div>`).join('')}
+    </div>
+  </section>`;
+
+  // ---------- Selected work: studi kasus unggulan + daftar dengan panel pratinjau ----------
   const kinds = [['all', 'All'], ['marketing', 'Marketing'], ['tech', 'Software']];
   const shot = (p) => (p.cover && exists(p.cover)
     ? `<img src="${esc(p.cover)}" alt="" loading="lazy" decoding="async" />`
     : `<span class="work__mark" aria-hidden="true">${esc(p.title.replace(/[^A-Za-z ]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join(''))}</span>`);
+  const star = projects.find((p) => p.caseStudy.charts?.length);
+  const feature = !star ? '' : (() => {
+    const c = star.caseStudy, ch = c.charts[0];
+    const max = Math.max(...ch.data.map((d) => d[1]));
+    return `
+    <article class="feature" data-reveal aria-labelledby="feature-h">
+      <div class="feature__text">
+        <p class="feature__kicker">Featured case</p>
+        <h3 id="feature-h">${esc(star.title)}</h3>
+        <p class="feature__challenge">${esc(c.challenge || star.description)}</p>
+        <ul class="feature__list">${(c.contributions || []).slice(1, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <a class="btn btn--light" href="#case-${esc(star.slug)}">Read the full case</a>
+      </div>
+      <figure class="feature__chart">
+        <figcaption>${esc(ch.title)}</figcaption>
+        <div class="bars" style="--n:${ch.data.length}">${ch.data.map(([label, v], k) => `<div class="bar" style="--h:${((v / max) * 100).toFixed(1)}%;--i:${k}"><b>${esc(fmt(v, ch))}</b><i></i><span>${esc(label)}</span></div>`).join('')}</div>
+        ${c.results?.[0] ? `<p class="feature__delta"><b>${esc(c.results[0].value)}</b> ${esc(c.results[0].label)}</p>` : ''}
+      </figure>
+    </article>`;
+  })();
   const work = `
   <section class="section wrap work" id="work" aria-labelledby="work-h">
-    <div class="section__head">
-      <h2 id="work-h" data-reveal>Selected work</h2>
+    <h2 id="work-h" data-reveal>Selected work</h2>
+    ${feature}
+    <div class="work__bar">
+      <p>All ${projects.length} projects. Each opens a case study with the evidence behind it.</p>
       <div class="filter" role="group" aria-label="Filter work by type">
         ${kinds.map(([k, label], i) => `<button type="button" data-filter="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}
       </div>
@@ -109,6 +184,24 @@ export function renderSite(data, { exists, now = new Date() }) {
         </figure>`).join('')}
       </div>
     </div>
+  </section>`;
+
+  // ---------- Evidence: semua tangkapan layar bukti, sebagai strip film ----------
+  const frames = projects.flatMap((p) => (p.caseStudy.gallery || []).filter((g) => exists(g.src)).map((g) => ({ ...g, project: p })));
+  const evidence = !frames.length ? '' : `
+  <section class="evidence" id="evidence" aria-labelledby="evidence-h">
+    <div class="wrap section__head">
+      <h2 id="evidence-h" data-reveal>Evidence</h2>
+      <p class="section__note">${frames.length} screenshots from the dashboards and channels behind the numbers. Select a frame to open its case study.</p>
+    </div>
+    <div class="film">
+      <div class="film__scroll" tabindex="0" role="region" aria-label="Evidence screenshots">
+        <ul class="film__strip">
+          ${frames.map((f) => `<li><a class="frame" href="#case-${esc(f.project.slug)}"><img src="${esc(f.src)}" alt="" loading="lazy" decoding="async" /><span class="frame__cap"><b>${esc(f.project.title)}</b>${esc(f.caption)}</span></a></li>`).join('')}
+        </ul>
+      </div>
+    </div>
+    <p class="film__nav wrap"><button type="button" data-film="-1" aria-label="Previous screenshots"></button><button type="button" data-film="1" aria-label="Next screenshots"></button></p>
   </section>`;
 
   // ---------- Experience: grafik timeline + daftar ----------
@@ -184,76 +277,79 @@ export function renderSite(data, { exists, now = new Date() }) {
     </div>
   </section>`;
 
-  // ---------- Method ----------
-  const method = `
-  <section class="section wrap method" id="method" aria-labelledby="method-h">
-    <div class="section__head">
-      <h2 id="method-h" data-reveal>Method</h2>
-      <p class="section__note">The same four steps sit behind the content results on this page. Each one points to a case that shows it.</p>
-    </div>
-    <ol class="method__steps" data-reveal>
-      ${playbook.map((s) => {
-        const p = proof(s.proof);
-        return `<li><h3>${esc(s.title)}</h3><p class="method__lead">${esc(s.lead)}</p><p>${esc(s.text)}</p>${p ? `<a class="link" ${p.attrs}>${esc(s.proofLabel || p.text)}</a>` : ''}</li>`;
-      }).join('')}
-    </ol>
-  </section>`;
-
-  // ---------- Skills ----------
-  const tool = (t) => `<li><b>${esc(t.name)}</b><span>${esc(t.note)}</span></li>`;
+  // ---------- Skills: dinding logo tools, lalu daftar skill ----------
+  const tool = (t) => `<li class="tool">${logo(t.icon, t.name)}<span><b>${esc(t.name)}</b><span>${esc(t.note)}</span></span></li>`;
   const skillsHtml = `
-  <section class="section skills" id="skills" aria-labelledby="skills-h">
-    <div class="wrap">
-      <h2 id="skills-h" data-reveal>Skills and tools</h2>
-      <div class="skills__groups">
-        ${skills.groups.map((g) => `<div><h3>${esc(g.title)}</h3><ul class="skills__list">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`).join('')}
-      </div>
-      <div class="skills__tools">
-        <div><h3>Platforms</h3><ul class="tools">${skills.tools.filter((t) => t.kind !== 'code').map(tool).join('')}</ul></div>
-        <div><h3>Code</h3><ul class="tools">${skills.tools.filter((t) => t.kind === 'code').map(tool).join('')}</ul></div>
-      </div>
+  <section class="section wrap skills" id="skills" aria-labelledby="skills-h">
+    <h2 id="skills-h" data-reveal>Skills and tools</h2>
+    <div class="toolwall">
+      <div><h3>Platforms</h3><ul class="tools">${skills.tools.filter((t) => t.kind !== 'code').map(tool).join('')}</ul></div>
+      <div><h3>Code</h3><ul class="tools">${skills.tools.filter((t) => t.kind === 'code').map(tool).join('')}</ul></div>
+    </div>
+    <div class="skills__groups">
+      ${skills.groups.map((g) => `<div><h3>${esc(g.title)}</h3><ul class="skills__list">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`).join('')}
     </div>
   </section>`;
 
   // ---------- Education & awards ----------
   const educationHtml = `
-  <section class="section wrap education" id="education" aria-labelledby="education-h">
-    <h2 id="education-h" data-reveal>Education and awards</h2>
-    <div class="education__cols">
-      <div><h3>Education</h3><ul class="records">${education.map((e) => `<li><b>${esc(e.school)}</b><span>${esc(e.degree)}</span><span class="records__meta">${esc(e.period)}</span></li>`).join('')}</ul></div>
-      <div><h3>Awards</h3><ul class="records">${achievements.map((a) => {
-        const p = proof(a.proof);
-        return `<li><b>${esc(a.title)}</b><span>${esc(a.issuer)}</span><span class="records__meta">${esc(a.year)}${p ? ` <a class="link" ${p.attrs}>${p.text}</a>` : ''}</span></li>`;
-      }).join('')}</ul></div>
-      <div><h3>Certifications</h3><ul class="records">${certificates.map((c) => {
-        const href = c.file && exists(c.file) ? c.file : c.link;
-        return `<li><b>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><span class="records__meta">${esc(c.issuer)}, ${esc(c.year)}</span></li>`;
-      }).join('')}</ul></div>
+  <section class="section education" id="education" aria-labelledby="education-h">
+    <div class="wrap">
+      <h2 id="education-h" data-reveal>Education and awards</h2>
+      <div class="education__cols">
+        <div><h3>Education</h3><ul class="records">${education.map((e) => `<li><b>${esc(e.school)}</b><span>${esc(e.degree)}</span><span class="records__meta">${esc(e.period)}</span></li>`).join('')}</ul></div>
+        <div><h3>Awards</h3><ul class="records">${achievements.map((a) => {
+          const p = proof(a.proof);
+          return `<li><b>${esc(a.title)}</b><span>${esc(a.issuer)}</span><span class="records__meta">${esc(a.year)}${p ? ` <a class="link" ${p.attrs}>${p.text}</a>` : ''}</span></li>`;
+        }).join('')}</ul></div>
+        <div><h3>Certifications</h3><ul class="records">${certificates.map((c) => {
+          const href = c.file && exists(c.file) ? c.file : c.link;
+          return `<li><b>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><span class="records__meta">${esc(c.issuer)}, ${esc(c.year)}</span></li>`;
+        }).join('')}</ul></div>
+      </div>
     </div>
   </section>`;
 
-  // ---------- Contact ----------
-  const mailto = (i) => `mailto:${C.email}?subject=${encodeURIComponent(i.subject)}&body=${encodeURIComponent(i.body)}`;
+  // ---------- Contact: pilih keperluan → pesan siap kirim lewat WhatsApp, Gmail, atau aplikasi email ----------
+  const intent0 = profile.contactIntents[0];
+  const send = (subject, body) => ({
+    whatsapp: C.whatsapp ? `${C.whatsapp}?text=${encodeURIComponent(body)}` : '',
+    gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(C.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    mail: `mailto:${C.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  });
+  const to = send(intent0.subject, intent0.body);
   const channels = [
-    C.linkedin && ['LinkedIn', C.linkedin, host(C.linkedin).replace('linkedin.com', '')],
-    C.whatsapp && ['WhatsApp', C.whatsapp, C.phone || ''],
-    C.github && ['GitHub', C.github, host(C.github).replace('github.com/', '@')],
-    C.instagram && ['Instagram', C.instagram, host(C.instagram).replace('instagram.com/', '@')],
+    C.linkedin && ['LinkedIn', C.linkedin, host(C.linkedin).replace('linkedin.com', ''), 'linkedin'],
+    C.whatsapp && ['WhatsApp', C.whatsapp, C.phone || '', 'whatsapp'],
+    C.github && ['GitHub', C.github, host(C.github).replace('github.com/', '@'), 'github'],
+    C.instagram && ['Instagram', C.instagram, host(C.instagram).replace('instagram.com/', '@'), 'instagram'],
   ].filter(Boolean);
   const contact = `
   <section class="contact" id="contact" aria-labelledby="contact-h">
     <div class="wrap">
       <h2 id="contact-h" data-reveal>Contact</h2>
       <p class="contact__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
-      <p class="contact__lead"><a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a><button class="contact__copy" type="button" data-copy="${esc(C.email)}">Copy address</button></p>
+      <p class="contact__lead"><a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a><button class="contact__copy" type="button" data-copy="${esc(C.email)}" data-label="Copy address">Copy address</button></p>
       <div class="contact__cols">
-        <div>
-          <h3>Open a pre-filled email</h3>
-          <ul class="contact__intents">${profile.contactIntents.map((i) => `<li><a href="${esc(mailto(i))}">${esc(i.label)}</a></li>`).join('')}</ul>
+        <div class="composer" data-email="${esc(C.email)}" data-whatsapp="${esc(C.whatsapp || '')}">
+          <h3>Send a ready-made message</h3>
+          <div class="composer__intents" role="group" aria-label="What the message is about">
+            ${profile.contactIntents.map((i, k) => `<button type="button" data-subject="${esc(i.subject)}" data-body="${esc(i.body)}" aria-pressed="${k === 0}">${esc(i.label)}</button>`).join('')}
+          </div>
+          <label class="composer__label" for="composer-text">Message, edit it before sending</label>
+          <textarea id="composer-text" rows="8" spellcheck="false">${esc(intent0.body)}</textarea>
+          <p class="composer__send">
+            ${to.whatsapp ? `<a class="btn btn--light" data-send="whatsapp" href="${esc(to.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}
+            <a class="btn btn--ghost" data-send="gmail" href="${esc(to.gmail)}" target="_blank" rel="noopener">Open in Gmail</a>
+            <a class="btn btn--ghost" data-send="mail" href="${esc(to.mail)}">Open in mail app</a>
+            <button class="btn btn--ghost composer__copy" type="button" data-copy-from="#composer-text" data-label="Copy message">Copy message</button>
+          </p>
         </div>
         <div>
           <h3>Elsewhere</h3>
-          <ul class="contact__channels">${channels.map(([label, href, handle]) => `<li><a href="${esc(href)}" target="_blank" rel="noopener"><b>${label}</b><span>${esc(handle)}</span></a></li>`).join('')}</ul>
+          <ul class="contact__channels">${channels.map(([label, href, handle, icon]) => `<li><a href="${esc(href)}" target="_blank" rel="noopener">${logo(icon, label === 'LinkedIn' ? 'in' : label)}<b>${label}</b><span>${esc(handle)}</span></a></li>`).join('')}
+            <li>${cvButton('contact__cv')}</li>
+          </ul>
         </div>
       </div>
     </div>
@@ -264,9 +360,6 @@ export function renderSite(data, { exists, now = new Date() }) {
   </section>`;
 
   // ---------- Studi kasus (dialog) ----------
-  const fmt = (v, ch) => (ch.format === 'compact'
-    ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
-    : `${ch.prefix || ''}${Number(v).toLocaleString('en-US', { minimumFractionDigits: ch.decimals ?? 0, maximumFractionDigits: ch.decimals ?? 0 })}${ch.suffix || ''}`);
   const chart = (ch) => {
     const max = Math.max(...ch.data.map((d) => d[1]));
     return `<figure class="chart"><figcaption>${esc(ch.title)}</figcaption>
@@ -308,19 +401,20 @@ export function renderSite(data, { exists, now = new Date() }) {
   </dialog>`;
   }).join('');
 
+  const nav = [['services', 'What I do'], ['work', 'Work'], ['experience', 'Experience'], ['skills', 'Skills'], ['education', 'Education']];
+  const navLinks = nav.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('');
   return `
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top__in">
       <a class="top__name" href="#top">${esc(profile.name)}</a>
-      <nav class="top__nav" aria-label="Sections">
-        <a href="#work">Work</a><a href="#experience">Experience</a><a href="#method">Method</a><a href="#skills">Skills</a><a href="#education">Education</a>
-      </nav>
+      <nav class="top__nav" aria-label="Sections">${navLinks}</nav>
       <p class="top__actions"><a class="btn btn--ghost btn--small" href="/cv">CV</a><a class="btn btn--light btn--small" href="#contact">Contact</a></p>
+      <details class="top__menu"><summary aria-label="Sections menu"><span></span></summary><nav aria-label="Sections menu">${navLinks}<a href="/cv">CV</a></nav></details>
     </div>
     <div class="top__progress" aria-hidden="true"><i></i></div>
   </header>
-  <main id="main">${hero}${about}${work}${experience}${method}${skillsHtml}${educationHtml}</main>
+  <main id="main">${hero}${clients}${about}${servicesHtml}${work}${evidence}${experience}${skillsHtml}${educationHtml}</main>
   ${contact}
   ${cases}`;
 }

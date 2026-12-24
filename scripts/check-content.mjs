@@ -8,7 +8,8 @@ import { experienceGroups } from '../content/experience.js';
 import { projects } from '../content/projects.js';
 import { certificates } from '../content/certificates.js';
 import { achievements } from '../content/achievements.js';
-import { playbook } from '../content/playbook.js';
+import { services } from '../content/services.js';
+import { cvFile } from '../src/render-shared.js';
 
 const errors = [], notes = [];
 const exists = (p) => existsSync(resolve('public', p.replace(/^\//, '')));
@@ -43,7 +44,8 @@ const proof = (ref, where) => {
 };
 profile.stats.forEach((s) => proof(s.proof, `stats "${s.label}"`));
 achievements.forEach((a) => proof(a.proof, `achievement "${a.title}"`));
-playbook.forEach((s) => proof(s.proof, `playbook "${s.title}"`));
+services.forEach((t) => t.items.forEach((s) => proof(s.proof, `service "${s.title}"`)));
+Object.keys(profile.cvVersions).forEach((v) => { if (!exists(cvFile(profile, v))) notes.push(`CV PDF versi ${v} belum ada → jalankan npm run assets`); });
 certificates.forEach((c) => { if (c.file && !exists(c.file)) notes.push(`sertifikat "${c.title}": PDF belum ada → public${c.file}`); });
 
 if (notes.length) console.log(`Catatan (tautannya disembunyikan sampai filenya ada):\n${notes.map((n) => `  - ${n}`).join('\n')}`);

@@ -19,10 +19,10 @@ test('home page renders its content without errors', async ({ page }) => {
 
 test('work filter narrows the list', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Software' }).click();
+  await page.getByRole('button', { name: 'Software', exact: true }).click();
   await expect(page.locator('.work__list > li:visible')).toHaveCount(3);
-  await expect(page.getByRole('button', { name: 'Software' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page.getByRole('button', { name: 'Software', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(page.locator('.work__list > li:visible')).toHaveCount(9);
 });
 
@@ -72,8 +72,44 @@ test('hovering a project shows its preview', async ({ page, isMobile }) => {
   await page.locator('.work__row[data-slug="natashagan"]').hover();
   await expect(page.locator('.work__pane.is-on')).toHaveAttribute('data-pane', 'natashagan');
   await expect(page.locator('.work__pane.is-on')).toContainText('453K views');
-  await page.getByRole('button', { name: 'Software' }).click();
+  await page.getByRole('button', { name: 'Software', exact: true }).click();
   await expect(page.locator('.work__pane.is-on')).toHaveAttribute('data-pane', 'fair-price-finder');
+});
+
+test('"Hiring for" tailors services, work list and CV, also from a shared link', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.services__track.is-on')).toContainText('Live commerce operations');
+  await expect(page.locator('.hero__cta [data-cv]')).toHaveAttribute('href', /CV-Marketing\.pdf$/);
+  await page.getByRole('button', { name: 'Software and AI' }).click();
+  await expect(page.locator('.services__track.is-on')).toContainText('Machine learning');
+  await expect(page.locator('.work__list > li:visible')).toHaveCount(3);
+  await expect(page.locator('.hero__cta [data-cv]')).toHaveAttribute('href', /CV-Tech\.pdf$/);
+  await page.goto('/?for=tech');
+  await expect(page.locator('.services__track.is-on')).toContainText('Machine learning');
+  // PDF yang ditautkan benar-benar ada
+  expect((await page.request.get('/files/cv/Evan-Suryadinata-CV-Tech.pdf')).headers()['content-type']).toContain('pdf');
+});
+
+test('contact composer builds WhatsApp, Gmail and mail links from the chosen message', async ({ page }) => {
+  await page.goto('/');
+  const wa = page.locator('[data-send="whatsapp"]'), gmail = page.locator('[data-send="gmail"]'), mail = page.locator('[data-send="mail"]');
+  await expect(wa).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=Hi%20Evan/);
+  await page.getByRole('button', { name: 'Freelance project' }).click();
+  await expect(page.locator('#composer-text')).toHaveValue(/Budget:/);
+  await expect(gmail).toHaveAttribute('href', /mail\.google\.com\/mail\/\?view=cm.*su=Freelance%20project.*Budget/);
+  await expect(mail).toHaveAttribute('href', /^mailto:.*subject=Freelance%20project/);
+  // pesan yang disunting ikut terbawa
+  await page.locator('#composer-text').fill('Halo Evan, ada proyek.');
+  await expect(wa).toHaveAttribute('href', /text=Halo%20Evan%2C%20ada%20proyek\.$/);
+});
+
+test('section menu on small screens jumps to a section and closes', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'menu tarik-turun hanya ada di layar sempit');
+  await page.goto('/');
+  await page.locator('.top__menu summary').click();
+  await page.locator('.top__menu nav a[href="#experience"]').click();
+  await expect(page.locator('.top__menu')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#experience h2')).toBeInViewport();
 });
 
 test('a timeline bar opens the role it stands for', async ({ page }) => {
@@ -107,5 +143,7 @@ test('CV page fits one A4 page and switches version', async ({ page }) => {
   await page.getByRole('button', { name: 'Tech' }).click();
   await expect(sheet).toContainText('Web Development & Machine Learning Projects');
   await expect(page).toHaveTitle('Evan-Suryadinata-CV-Tech');
-  await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
+  // unduhan langsung mengikuti versi yang dipilih
+  await expect(page.getByRole('link', { name: 'Download PDF' })).toHaveAttribute('href', '/files/cv/Evan-Suryadinata-CV-Tech.pdf');
+  await expect(page.getByRole('button', { name: 'Print' })).toBeVisible();
 });

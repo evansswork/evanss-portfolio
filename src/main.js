@@ -23,6 +23,31 @@ filter?.addEventListener('click', (e) => {
   preview(rows.find((r) => !r.parentElement.hidden)?.dataset.slug);
 });
 
+// ---------- "Hiring for": menyesuaikan layanan, daftar karya, dan versi CV dengan posisi yang dicari ----------
+// Bisa dibagikan sebagai tautan: ?for=tech atau ?for=marketing.
+const focusButtons = [...document.querySelectorAll('[data-focus]')];
+function setFocus(focus, { filterWork = true } = {}) {
+  const btn = focusButtons.find((b) => b.dataset.focus === focus);
+  if (!btn) return;
+  focusButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  document.querySelectorAll('.services__track').forEach((t) => t.classList.toggle('is-on', t.dataset.track === focus));
+  document.querySelectorAll('[data-cv]').forEach((a) => { a.href = btn.dataset.cv; });
+  if (filterWork) filter?.querySelector(`[data-filter="${focus}"]`)?.click();
+}
+focusButtons.forEach((b) => b.addEventListener('click', () => setFocus(b.dataset.focus)));
+setFocus(new URLSearchParams(window.location.search).get('for'));
+
+// ---------- Menu bagian (layar sempit): tutup setelah memilih atau saat mengetuk di luar ----------
+const menu = document.querySelector('.top__menu');
+menu?.addEventListener('click', (e) => { if (e.target.closest('a')) menu.open = false; });
+document.addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target)) menu.open = false; });
+
+// ---------- Strip film bukti: tombol geser ----------
+const film = document.querySelector('.film__scroll');
+document.querySelectorAll('[data-film]').forEach((b) => b.addEventListener('click', () => {
+  film.scrollBy({ left: Number(b.dataset.film) * film.clientWidth * 0.8, behavior: reduced ? 'auto' : 'smooth' });
+}));
+
 // ---------- Alamat menentukan apa yang terbuka: #case-<slug> = dialog studi kasus, #role-<id> = rincian role ----------
 function route() {
   const id = decodeURIComponent(window.location.hash.slice(1));
@@ -124,9 +149,32 @@ if (clock) {
   setInterval(tick, 30_000);
 }
 
-// ---------- Salin alamat email ----------
-document.querySelector('.contact__copy')?.addEventListener('click', async (e) => {
-  const btn = e.currentTarget;
-  try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select the address to copy it'; }
-  setTimeout(() => { btn.textContent = 'Copy address'; }, 2200);
-});
+// ---------- Tombol salin (alamat email, isi pesan) ----------
+document.querySelectorAll('[data-copy], [data-copy-from]').forEach((btn) => btn.addEventListener('click', async () => {
+  const text = btn.dataset.copy ?? document.querySelector(btn.dataset.copyFrom).value;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select the text to copy it'; }
+  setTimeout(() => { btn.textContent = btn.dataset.label; }, 2200);
+}));
+
+// ---------- Pesan siap kirim: keperluan → isi pesan → tautan WhatsApp / Gmail / aplikasi email ----------
+const composer = document.querySelector('.composer');
+if (composer) {
+  const text = composer.querySelector('textarea');
+  const intents = [...composer.querySelectorAll('[data-body]')];
+  const { email, whatsapp } = composer.dataset;
+  let subject = intents[0].dataset.subject;
+  const link = (kind) => composer.querySelector(`[data-send="${kind}"]`);
+  const sync = () => {
+    const body = encodeURIComponent(text.value), su = encodeURIComponent(subject);
+    if (link('whatsapp')) link('whatsapp').href = `${whatsapp}?text=${body}`;
+    link('gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${su}&body=${body}`;
+    link('mail').href = `mailto:${email}?subject=${su}&body=${body}`;
+  };
+  intents.forEach((b) => b.addEventListener('click', () => {
+    intents.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    subject = b.dataset.subject;
+    text.value = b.dataset.body;
+    sync();
+  }));
+  text.addEventListener('input', sync);
+}

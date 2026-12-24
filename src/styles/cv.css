@@ -12,7 +12,9 @@ h1, h2, p, ul { margin: 0; }
 .switch button + button { border-left: 1px solid #aeb8c6; }
 .switch button[aria-pressed='true'] { background: #14264a; color: #fff; }
 .switch button:focus-visible { outline-offset: -3px; }
-.bar__print { padding: 0.5rem 1rem; border: 1px solid #14264a; border-radius: 4px; background: #14264a; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.bar__print, .bar__alt { padding: 0.5rem 1rem; border: 1px solid #14264a; border-radius: 4px; background: #14264a; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.bar__alt { border-color: #aeb8c6; background: transparent; color: #0f1b2e; }
+.bar__alt:hover { border-color: #0f1b2e; }
 .bar__print:hover { background: #1d3562; }
 
 .stage { padding: clamp(1rem, 4vw, 2.5rem); overflow-x: auto; }

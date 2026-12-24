@@ -39,12 +39,12 @@ export interface Project {
   description: string; cover?: string; stack?: string[]; caseStudy: CaseStudy;
 }
 
-export interface Tool { name: string; note: string; kind?: 'code' }
+export interface Tool { icon?: string; name: string; note: string; kind?: 'code' }
 export interface Skills { groups: { id: 'marketing' | 'tech' | 'soft'; title: string; items: string[] }[]; tools: Tool[] }
 
 export interface Education { school: string; degree: string; period: string }
 export interface Certificate { title: string; issuer: string; year: string; file?: string; link?: string }
 export interface Achievement { title: string; issuer: string; year: string; proof?: ProofRef }
-export interface PlaybookStep { title: string; lead: string; text: string; proof?: ProofRef; proofLabel?: string }
+export interface ServiceTrack { focus: 'marketing' | 'tech'; label: string; lead: string; items: { title: string; text: string; proof: ProofRef }[] }
 
 export interface Settings { siteUrl: string; vercelAnalytics?: boolean }

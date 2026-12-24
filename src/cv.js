@@ -13,6 +13,7 @@ import { skills } from '../content/skills.js';
 import { education } from '../content/education.js';
 import { certificates } from '../content/certificates.js';
 import { achievements } from '../content/achievements.js';
+import { cvFile } from './render-shared.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const host = (u = '') => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -154,6 +155,7 @@ function fitToOnePage(version) {
 }
 
 const sheet = document.querySelector('#sheet');
+const download = document.querySelector('#download');
 let version = window.location.hash === '#tech' ? 'tech' : 'marketing';
 let length = 'page';
 function paint() {
@@ -162,7 +164,10 @@ function paint() {
   sheet.style.fontSize = `${r.size}pt`;
   document.querySelectorAll('[data-version]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.version === version)));
   document.querySelectorAll('[data-length]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.length === length)));
-  // nama file bawaan saat "Save as PDF" mengikuti judul halaman
+  // unduhan langsung: PDF satu halaman yang dibuat `npm run assets` (disembunyikan kalau filenya belum ada)
+  const file = cvFile(profile, version);
+  fetch(file, { method: 'HEAD' }).then((r) => { download.href = file; download.hidden = !r.ok || !/pdf/.test(r.headers.get('content-type') || ''); }).catch(() => { download.hidden = true; });
+  // nama file bawaan saat dicetak ke PDF mengikuti judul halaman
   document.title = `${profile.name.replace(/\s+/g, '-')}-CV-${profile.cvVersions[version].label}`;
 }
 document.addEventListener('click', (e) => {

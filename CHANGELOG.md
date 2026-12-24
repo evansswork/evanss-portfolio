@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.2 — untuk perekrut
+
+- Kontak: "pesan siap kirim". Pilih keperluan, sunting pesannya, lalu kirim lewat WhatsApp, Gmail, aplikasi
+  email, atau salin. Tidak lagi bergantung pada aplikasi email di perangkat pengunjung.
+- "Download CV" sekali klik: PDF satu halaman (Marketing dan Tech) dibuat oleh `npm run assets`.
+- Segmen baru: baris brand yang pernah dibantu, "What I do" dengan saklar "Hiring for" (juga lewat tautan
+  `?for=tech`), studi kasus unggulan dengan grafik, dan strip film berisi 16 tangkapan layar bukti.
+- Tools tampil dengan logonya.
+- Bagian Method dihapus (isinya terserap ke "What I do").
+- Menu bagian untuk layar sempit.
+
 ## v2.1 — ruang sunting
 
 - Bahasa visual baru: bagian gelap sebagai "layar" (pembuka, timeline, kontak), bagian terang sebagai "kertas".
