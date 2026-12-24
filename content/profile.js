@@ -10,13 +10,15 @@ export const profile = {
   // Paragraf pembuka di halaman utama (juga dipakai sebagai deskripsi SEO).
   intro: 'I plan, script and edit content for brands that sell on TikTok and Instagram, and I build software as an Informatics student majoring in AI Engineering at Petra Christian University.',
   location: 'Surabaya, Indonesia',
+  // Zona waktu untuk jam setempat di bagian pembuka (nama IANA).
+  timeZone: 'Asia/Jakarta',
   availability: 'Open for part-time and freelance work',
 
   // Dibuat oleh `npm run portrait` dari foto di assets/photos/ (lihat README).
   photo: '/images/profile/evan-portrait.webp',
 
   bio: [
-    'Second-year Informatics student at Petra Christian University, majoring in AI Engineering. I combine storytelling with sales-driven execution: TikTok campaigns, live commerce operations, and scripts built on a hook, build-up and payoff structure.',
+    'Informatics student at Petra Christian University (class of 2028), majoring in AI Engineering. I combine storytelling with sales-driven execution: TikTok campaigns, live commerce operations, and scripts built on a hook, build-up and payoff structure.',
     'I research markets and competitors, turn the findings into content angles, and build practical systems for teams: host routines, standard operating procedures and campaign workflows. The aim is content that stays consistent and converts.',
   ],
 
@@ -54,7 +56,7 @@ export const profile = {
     tech: {
       label: 'Tech',
       title: 'Informatics Student (AI Engineering) | Web Development & Machine Learning Projects',
-      summary: 'Second-year Informatics student majoring in AI Engineering at Petra Christian University, selected for the AI Engineer cohort of Coding Camp powered by DBS Foundation. Builds web apps with Laravel, PHP and Tailwind CSS and deep learning projects in Python, with product sense shaped by hands-on marketing and content work.',
+      summary: 'Informatics student (class of 2028) majoring in AI Engineering at Petra Christian University, selected for the AI Engineer cohort of Coding Camp powered by DBS Foundation. Builds web apps with Laravel, PHP and Tailwind CSS and deep learning projects in Python, with product sense shaped by hands-on marketing and content work.',
     },
   },
   // Bahasa yang dikuasai, mis. ['Indonesian (native)', 'English (professional working)']. Kosong = tidak dicetak di CV.

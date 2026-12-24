@@ -10,7 +10,7 @@ export interface Stat { value: string; label: string; note: string; proof?: Proo
 export interface ContactIntent { label: string; subject: string; body: string }
 export interface Profile {
   name: string; fullName: string; role: string; intro: string;
-  location: string; availability: string; photo: string;
+  location: string; timeZone: string; availability: string; photo: string;
   bio: string[]; stats: Stat[];
   contacts: { email: string; phone?: string; whatsapp?: string; linkedin?: string; github?: string; instagram?: string };
   contactIntents: ContactIntent[];

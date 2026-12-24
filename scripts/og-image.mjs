@@ -9,7 +9,8 @@ const browser = await chromium.launch();
 
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.goto('http://localhost:4175/', { waitUntil: 'networkidle' });
-await page.addStyleTag({ content: '.top { display: none } .hero { min-height: 630px; padding-top: 0; align-items: end } .hero__text { align-self: center; padding-bottom: 0 } .hero__cta { display: none } .hero__portrait { max-width: 23rem }' });
+await page.addStyleTag({ content: '.top, .hero__cta, .results, #local-time { display: none } .hero__grid { min-height: 630px; padding-block: 0 } .hero__portrait { max-width: 21rem }' });
+await page.waitForTimeout(1800); // animasi pembuka selesai
 await page.screenshot({ path: 'public/images/og.jpg', type: 'jpeg', quality: 88 });
 
 const svg = readFileSync('public/favicon.svg', 'utf8');

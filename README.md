@@ -4,7 +4,7 @@ Situs statis dua halaman: portofolio (`/`) dan CV siap cetak (`/cv`).
 Live: https://evanss-portfolio.vercel.app
 
 Semua isi berasal dari file data di `content/`. HTML halaman utama disusun saat build, jadi browser menerima
-halaman jadi dan hanya memuat ±1 kB JavaScript.
+halaman jadi dan hanya memuat ±4 kB JavaScript (tanpa pustaka).
 
 ## Menjalankan
 
@@ -69,7 +69,7 @@ Repo terhubung ke Vercel (proyek `evanss-portfolio`): setiap push ke `main` otom
 ```
 content/            data situs (yang paling sering diubah)
 src/render.js       menyusun HTML halaman utama dari content/ (dijalankan saat build)
-src/main.js         interaksi kecil: filter, dialog studi kasus, timeline
+src/main.js         interaksi: filter + pratinjau karya, dialog studi kasus, scrub timeline, bilah progres
 src/cv.js           halaman CV
 src/styles/         site.css (halaman utama), cv.css
 scripts/            plugin Vite, pemeriksa konten, pengolah foto, pembuat gambar pratinjau

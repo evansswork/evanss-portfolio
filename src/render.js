@@ -5,6 +5,7 @@ const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<'
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** 'YYYY-MM' → nomor bulan berurutan */
 const monthIndex = (ym) => { const [y, m] = ym.split('-').map(Number); return y * 12 + m - 1; };
+const monthName = (i) => `${MON[i % 12]} ${Math.floor(i / 12)}`;
 const host = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 /**
@@ -27,33 +28,33 @@ export function renderSite(data, { exists, now = new Date() }) {
     return null;
   };
 
-  // ---------- Hero ----------
+  // ---------- Hero (dengan angka utama di dasarnya) ----------
   const hero = `
-  <section class="hero wrap" id="top">
-    <div class="hero__text">
-      <p class="hero__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
-      <h1 class="hero__name">${esc(profile.name)}</h1>
-      <p class="hero__role">${esc(profile.role)}</p>
-      <p class="hero__intro">${esc(profile.intro)}</p>
-      <p class="hero__cta">
-        <a class="btn" href="#contact">Get in touch</a>
-        <a class="btn btn--quiet" href="/cv">View CV</a>
-      </p>
+  <section class="hero" id="top">
+    <div class="wrap hero__grid">
+      <div class="hero__text">
+        <p class="hero__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
+        <h1 class="hero__name">${profile.name.split(' ').map((w) => `<span class="line"><span>${esc(w)}</span></span>`).join(' ')}</h1>
+        <p class="hero__role">${esc(profile.role)}</p>
+        <p class="hero__intro">${esc(profile.intro)}</p>
+        <p class="hero__cta">
+          <a class="btn btn--light" href="#contact">Get in touch</a>
+          <a class="btn btn--ghost" href="/cv">View CV</a>
+        </p>
+      </div>
+      <figure class="hero__portrait brackets">
+        <div class="finder">
+          <img src="${esc(profile.photo)}" srcset="${esc(profile.photo.replace(/\.webp$/, '-446.webp'))} 446w, ${esc(profile.photo)} 892w" sizes="(min-width: 60rem) 26vw, 64vw" width="892" height="1330" alt="Portrait of ${esc(profile.name)}" fetchpriority="high" />
+        </div>
+        <figcaption class="finder__meta"><span>${esc(profile.location)}</span><span id="local-time" data-tz="${esc(profile.timeZone)}"></span></figcaption>
+      </figure>
     </div>
-    <figure class="hero__portrait">
-      <img src="${esc(profile.photo)}" srcset="${esc(profile.photo.replace(/\.webp$/, '-446.webp'))} 446w, ${esc(profile.photo)} 892w" sizes="(min-width: 60rem) 30vw, 70vw" width="892" height="1330" alt="Portrait of ${esc(profile.name)}" fetchpriority="high" />
-    </figure>
-  </section>`;
-
-  // ---------- Results ----------
-  const results = `
-  <section class="results" id="results" aria-labelledby="results-h">
     <div class="wrap">
       <h2 class="sr-only" id="results-h">Results on record</h2>
-      <ul class="results__list">
+      <ul class="results" aria-labelledby="results-h" data-reveal>
         ${profile.stats.map((st) => {
           const p = proof(st.proof);
-          const inner = `<b class="results__value">${esc(st.value)}</b><span class="results__label">${esc(st.label)}</span><span class="results__note">${esc(st.note)}</span>${p ? `<span class="results__more">${p.text}</span>` : ''}`;
+          const inner = `<b class="results__value" data-count>${esc(st.value)}</b><span class="results__label">${esc(st.label)}</span><span class="results__note">${esc(st.note)}</span>${p ? `<span class="results__more">${p.text}</span>` : ''}`;
           return `<li>${p ? `<a class="results__item" ${p.attrs}>${inner}</a>` : `<div class="results__item">${inner}</div>`}</li>`;
         }).join('')}
       </ul>
@@ -64,7 +65,7 @@ export function renderSite(data, { exists, now = new Date() }) {
   const ongoing = roles.filter((x) => !x.end).sort((a, b) => b.start.localeCompare(a.start));
   const about = `
   <section class="section wrap about" id="about" aria-labelledby="about-h">
-    <h2 id="about-h">About</h2>
+    <h2 id="about-h" data-reveal>About</h2>
     <div class="about__body">
       <div class="prose">${profile.bio.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
       <dl class="facts">
@@ -75,27 +76,39 @@ export function renderSite(data, { exists, now = new Date() }) {
     </div>
   </section>`;
 
-  // ---------- Selected work ----------
+  // ---------- Selected work: daftar + panel pratinjau ----------
   const kinds = [['all', 'All'], ['marketing', 'Marketing'], ['tech', 'Software']];
+  const shot = (p) => (p.cover && exists(p.cover)
+    ? `<img src="${esc(p.cover)}" alt="" loading="lazy" decoding="async" />`
+    : `<span class="work__mark" aria-hidden="true">${esc(p.title.replace(/[^A-Za-z ]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join(''))}</span>`);
   const work = `
   <section class="section wrap work" id="work" aria-labelledby="work-h">
     <div class="section__head">
-      <h2 id="work-h">Selected work</h2>
+      <h2 id="work-h" data-reveal>Selected work</h2>
       <div class="filter" role="group" aria-label="Filter work by type">
         ${kinds.map(([k, label], i) => `<button type="button" data-filter="${k}" aria-pressed="${i === 0}">${label}</button>`).join('')}
       </div>
     </div>
-    <ul class="work__list">
-      ${projects.map((p) => `
-      <li data-kind="${esc(p.kind)}">
-        <a class="work__row" href="#case-${esc(p.slug)}">
-          <span class="work__thumb">${p.cover && exists(p.cover) ? `<img src="${esc(p.cover)}" alt="" loading="lazy" decoding="async" />` : `<span aria-hidden="true">${esc(p.title.replace(/[^A-Za-z ]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join(''))}</span>`}</span>
-          <span class="work__main"><span class="work__title">${esc(p.title)}</span><span class="work__cat">${esc(p.category)}</span></span>
-          <span class="work__result">${esc(p.result)}</span>
-          <span class="work__year">${esc(p.year)}</span>
-        </a>
-      </li>`).join('')}
-    </ul>
+    <div class="work__body">
+      <ul class="work__list">
+        ${projects.map((p, i) => `
+        <li data-kind="${esc(p.kind)}">
+          <a class="work__row${i === 0 ? ' is-current' : ''}" href="#case-${esc(p.slug)}" data-slug="${esc(p.slug)}">
+            <span class="work__thumb">${shot(p)}</span>
+            <span class="work__main"><span class="work__title">${esc(p.title)}</span><span class="work__cat">${esc(p.category)}</span></span>
+            <span class="work__result">${esc(p.result)}</span>
+            <span class="work__year">${esc(p.year)}</span>
+          </a>
+        </li>`).join('')}
+      </ul>
+      <div class="work__preview" aria-hidden="true">
+        ${projects.map((p, i) => `
+        <figure class="work__pane${i === 0 ? ' is-on' : ''}" data-pane="${esc(p.slug)}">
+          <div class="work__shot brackets">${shot(p)}</div>
+          <figcaption><b>${esc(p.result)}</b><p>${esc(p.description)}</p>${p.stack ? `<p class="work__stack">${p.stack.map((s) => `<span>${esc(s)}</span>`).join('')}</p>` : ''}</figcaption>
+        </figure>`).join('')}
+      </div>
+    </div>
   </section>`;
 
   // ---------- Experience: grafik timeline + daftar ----------
@@ -104,7 +117,7 @@ export function renderSite(data, { exists, now = new Date() }) {
   const first = started - (started % 3); // penggaris mulai di awal kuartal, supaya kolom pertama berlabel
   const last = Math.max(nowIdx, ...roles.map((x) => (x.end ? monthIndex(x.end) : nowIdx)));
   const cols = last - first + 1;
-  const col = (i) => i - first + 1; // kolom grid (mulai dari 1)
+  const span = (x) => [monthIndex(x.start) - first, (x.end ? monthIndex(x.end) : last) - first]; // kolom awal & akhir (mulai dari 0)
   const ruler = Array.from({ length: cols }, (_, k) => {
     const m = (first + k) % 12, y = Math.floor((first + k) / 12);
     if (m % 3 !== 0) return '';
@@ -117,32 +130,36 @@ export function renderSite(data, { exists, now = new Date() }) {
     // role yang bertumpuk waktunya ditaruh di jalur (lane) berbeda
     const lanes = [];
     const clips = [...g.items].sort((a, b) => a.start.localeCompare(b.start)).map((x) => {
-      const s = monthIndex(x.start), e = x.end ? monthIndex(x.end) : last;
+      const [s, e] = span(x);
       let lane = lanes.findIndex((end) => end < s);
       if (lane < 0) lane = lanes.length;
       lanes[lane] = e;
       const label = `${x.role}, ${x.company}, ${x.period}`;
-      return `<a class="clip clip--${x.type}${x.end ? '' : ' clip--live'}" href="#role-${esc(x.id)}" style="grid-column:${col(s)}/${col(e) + 1};grid-row:${lane + 1};--i:${clipNo++}" title="${esc(label)}" aria-label="${esc(label)}"><span>${esc(x.short || x.company)}</span></a>`;
+      return `<a class="clip clip--${x.type}${x.end ? '' : ' clip--live'}" href="#role-${esc(x.id)}" data-s="${s}" data-e="${e}" style="grid-column:${s + 1}/${e + 2};grid-row:${lane + 1};--i:${clipNo++}" title="${esc(label)}" aria-label="${esc(label)}"><span>${esc(x.short || x.company)}</span></a>`;
     });
     return `<div class="tl__track"><p class="tl__label">${esc(g.title)}</p><div class="tl__lanes" style="--lanes:${lanes.length}">${quarters}${clips.join('')}</div></div>`;
   }).join('');
-  const since = `${MON[started % 12]} ${Math.floor(started / 12)}`;
+  // berapa role yang berjalan bersamaan di tiap bulan → bulan tersibuk
+  const load = Array.from({ length: cols }, (_, k) => roles.filter((x) => { const [s, e] = span(x); return s <= k && k <= e; }).length);
+  const peak = Math.max(...load);
+  const active = (n) => `${n} ${n === 1 ? 'role' : 'roles'} active`;
   const experience = `
-  <section class="section experience" id="experience" aria-labelledby="experience-h">
-    <div class="wrap">
-      <div class="section__head">
-        <h2 id="experience-h">Experience</h2>
-        <p class="section__note">${roles.length} roles since ${since}, several held at the same time. Select a bar to read what the role involved.</p>
+  <section class="experience" id="experience" aria-labelledby="experience-h">
+    <div class="tlband">
+      <div class="wrap section__head">
+        <h2 id="experience-h" data-reveal>Experience</h2>
+        <p class="section__note">${roles.length} roles since ${monthName(started)}. At the busiest point, ${monthName(first + load.indexOf(peak))}, ${peak} ran at the same time. Move across the timeline to see any month, or select a bar to read what the role involved.</p>
       </div>
-    </div>
-    <div class="tl" id="timeline">
-      <div class="tl__scroll" tabindex="0" role="region" aria-label="Career timeline, ${since} to today">
-        <div class="tl__inner" style="--cols:${cols}">
-          <div class="tl__ruler"><span class="tl__label"></span><div class="tl__months">${ruler}<span class="tl__tick tl__tick--now" style="grid-column:${cols}">Today</span></div></div>
-          ${tracks}
+      <div class="tl" id="timeline" data-reveal>
+        <div class="tl__scroll" tabindex="0" role="region" aria-label="Career timeline, ${monthName(started)} to today">
+          <div class="tl__inner" data-cols="${cols}" data-first="${first}" style="--cols:${cols}">
+            <div class="tl__ruler"><p class="tl__label tl__readout" aria-hidden="true"><b>Today</b><span>${active(load[cols - 1])}</span></p><div class="tl__months">${ruler}<span class="tl__tick tl__tick--now" style="grid-column:${cols}">Today</span></div></div>
+            ${tracks}
+            <i class="tl__playhead" aria-hidden="true"></i>
+          </div>
         </div>
+        <p class="tl__legend wrap"><span><i class="key key--work"></i>Paid work</span><span><i class="key key--org"></i>Organisation or programme</span><span><i class="key key--live"></i>Ongoing</span></p>
       </div>
-      <p class="tl__legend wrap"><span><i class="key key--work"></i>Paid work</span><span><i class="key key--org"></i>Organisation or programme</span><span><i class="key key--live"></i>Ongoing</span></p>
     </div>
     <div class="wrap xgroups">
       ${experienceGroups.map((g) => `
@@ -171,10 +188,10 @@ export function renderSite(data, { exists, now = new Date() }) {
   const method = `
   <section class="section wrap method" id="method" aria-labelledby="method-h">
     <div class="section__head">
-      <h2 id="method-h">Method</h2>
+      <h2 id="method-h" data-reveal>Method</h2>
       <p class="section__note">The same four steps sit behind the content results on this page. Each one points to a case that shows it.</p>
     </div>
-    <ol class="method__steps">
+    <ol class="method__steps" data-reveal>
       ${playbook.map((s) => {
         const p = proof(s.proof);
         return `<li><h3>${esc(s.title)}</h3><p class="method__lead">${esc(s.lead)}</p><p>${esc(s.text)}</p>${p ? `<a class="link" ${p.attrs}>${esc(s.proofLabel || p.text)}</a>` : ''}</li>`;
@@ -185,21 +202,23 @@ export function renderSite(data, { exists, now = new Date() }) {
   // ---------- Skills ----------
   const tool = (t) => `<li><b>${esc(t.name)}</b><span>${esc(t.note)}</span></li>`;
   const skillsHtml = `
-  <section class="section wrap skills" id="skills" aria-labelledby="skills-h">
-    <h2 id="skills-h">Skills and tools</h2>
-    <div class="skills__groups">
-      ${skills.groups.map((g) => `<div><h3>${esc(g.title)}</h3><ul class="skills__list">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`).join('')}
-    </div>
-    <div class="skills__tools">
-      <div><h3>Platforms</h3><ul class="tools">${skills.tools.filter((t) => t.kind !== 'code').map(tool).join('')}</ul></div>
-      <div><h3>Code</h3><ul class="tools">${skills.tools.filter((t) => t.kind === 'code').map(tool).join('')}</ul></div>
+  <section class="section skills" id="skills" aria-labelledby="skills-h">
+    <div class="wrap">
+      <h2 id="skills-h" data-reveal>Skills and tools</h2>
+      <div class="skills__groups">
+        ${skills.groups.map((g) => `<div><h3>${esc(g.title)}</h3><ul class="skills__list">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`).join('')}
+      </div>
+      <div class="skills__tools">
+        <div><h3>Platforms</h3><ul class="tools">${skills.tools.filter((t) => t.kind !== 'code').map(tool).join('')}</ul></div>
+        <div><h3>Code</h3><ul class="tools">${skills.tools.filter((t) => t.kind === 'code').map(tool).join('')}</ul></div>
+      </div>
     </div>
   </section>`;
 
   // ---------- Education & awards ----------
   const educationHtml = `
   <section class="section wrap education" id="education" aria-labelledby="education-h">
-    <h2 id="education-h">Education and awards</h2>
+    <h2 id="education-h" data-reveal>Education and awards</h2>
     <div class="education__cols">
       <div><h3>Education</h3><ul class="records">${education.map((e) => `<li><b>${esc(e.school)}</b><span>${esc(e.degree)}</span><span class="records__meta">${esc(e.period)}</span></li>`).join('')}</ul></div>
       <div><h3>Awards</h3><ul class="records">${achievements.map((a) => {
@@ -224,9 +243,9 @@ export function renderSite(data, { exists, now = new Date() }) {
   const contact = `
   <section class="contact" id="contact" aria-labelledby="contact-h">
     <div class="wrap">
-      <h2 id="contact-h">Contact</h2>
+      <h2 id="contact-h" data-reveal>Contact</h2>
       <p class="contact__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
-      <a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a>
+      <p class="contact__lead"><a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a><button class="contact__copy" type="button" data-copy="${esc(C.email)}">Copy address</button></p>
       <div class="contact__cols">
         <div>
           <h3>Open a pre-filled email</h3>
@@ -251,7 +270,7 @@ export function renderSite(data, { exists, now = new Date() }) {
   const chart = (ch) => {
     const max = Math.max(...ch.data.map((d) => d[1]));
     return `<figure class="chart"><figcaption>${esc(ch.title)}</figcaption>
-      <dl>${ch.data.map(([label, v]) => `<div><dt>${esc(label)}</dt><dd><i style="width:${((v / max) * 100).toFixed(1)}%"></i><b>${esc(fmt(v, ch))}</b></dd></div>`).join('')}</dl>
+      <dl>${ch.data.map(([label, v], k) => `<div><dt>${esc(label)}</dt><dd><i style="width:${((v / max) * 100).toFixed(1)}%;--i:${k}"></i><b>${esc(fmt(v, ch))}</b></dd></div>`).join('')}</dl>
       ${ch.note ? `<p class="chart__note">${esc(ch.note)}</p>` : ''}</figure>`;
   };
   const cases = projects.map((p, i) => {
@@ -297,10 +316,11 @@ export function renderSite(data, { exists, now = new Date() }) {
       <nav class="top__nav" aria-label="Sections">
         <a href="#work">Work</a><a href="#experience">Experience</a><a href="#method">Method</a><a href="#skills">Skills</a><a href="#education">Education</a>
       </nav>
-      <p class="top__actions"><a class="btn btn--quiet btn--small" href="/cv">CV</a><a class="btn btn--small" href="#contact">Contact</a></p>
+      <p class="top__actions"><a class="btn btn--ghost btn--small" href="/cv">CV</a><a class="btn btn--light btn--small" href="#contact">Contact</a></p>
     </div>
+    <div class="top__progress" aria-hidden="true"><i></i></div>
   </header>
-  <main id="main">${hero}${results}${about}${work}${experience}${method}${skillsHtml}${educationHtml}</main>
+  <main id="main">${hero}${about}${work}${experience}${method}${skillsHtml}${educationHtml}</main>
   ${contact}
   ${cases}`;
 }

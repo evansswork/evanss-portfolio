@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.1 — ruang sunting
+
+- Bahasa visual baru: bagian gelap sebagai "layar" (pembuka, timeline, kontak), bagian terang sebagai "kertas".
+- Pembuka gelap: potret dalam bingkai viewfinder dengan jam setempat, nama yang naik saat halaman dibuka,
+  dan angka utama di dasarnya.
+- Timeline bisa di-scrub: geser kursor untuk melihat role apa saja yang berjalan di bulan mana pun
+  (bulan tersibuk dihitung otomatis).
+- Daftar karya punya panel pratinjau yang mengikuti baris yang disorot.
+- Header menjadi bilah progres ala pemutar video dan menandai bagian yang sedang dibaca.
+- Method digambar sebagai empat klip di satu trek; grafik studi kasus tumbuh saat dibuka; tombol salin email.
+- Bio dan ringkasan CV tidak lagi menyebut "second-year" (diganti "class of 2028", tidak akan kedaluwarsa).
+
 ## v2.0 — desain ulang formal
 
 - Konsep baru: satu halaman statis yang formal. Bagian pembuka dengan potret, empat angka utama yang

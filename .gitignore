@@ -7,3 +7,5 @@ playwright-report
 # foto sumber pribadi tetap lokal (repo ini publik); hanya sumber potret yang dipakai situs yang ikut
 assets/photos/*
 !assets/photos/evan-fleece.png
+# salinan konflik sinkronisasi iCloud ("nama 2.ext")
+* 2.*

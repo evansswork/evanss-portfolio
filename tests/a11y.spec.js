@@ -9,8 +9,10 @@ test('home page has no WCAG A/AA violations', async ({ page }) => {
   await page.goto('/');
   // semua role dibuka supaya isinya ikut diperiksa
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
-  await page.locator('.tl').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1500); // animasi bar timeline selesai
+  // gulir seluruh halaman supaya semua judul dan bar selesai digambar sebelum diperiksa
+  const total = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < total; y += 400) { await page.evaluate((v) => window.scrollTo({ top: v, behavior: 'instant' }), y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(2500);
   expect(summary(await scan(page))).toEqual([]);
 });
 

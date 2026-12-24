@@ -49,6 +49,33 @@ test('a direct link opens its case study, and a result links to its proof', asyn
   await expect(page.locator('dialog.case[open]').getByRole('heading', { level: 2 })).toHaveText('Stimuler');
 });
 
+test('moving across the timeline reports the roles active in that month', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'fitur kursor: hanya di perangkat dengan hover');
+  await page.goto('/');
+  const readout = page.locator('.tl__readout');
+  await expect(readout).toHaveText(/Today\s*3 roles active/);
+  await page.locator('#timeline').scrollIntoViewIfNeeded();
+  // Feb 2026 = bulan tersibuk: 8 role berjalan bersamaan
+  const first = Number(await page.locator('.tl__inner').getAttribute('data-first'));
+  const cols = Number(await page.locator('.tl__inner').getAttribute('data-cols'));
+  const box = await page.locator('.tl__months').boundingBox();
+  await page.mouse.move(box.x + ((2026 * 12 + 1 - first + 0.5) / cols) * box.width, box.y + box.height + 40);
+  await expect(readout).toHaveText(/Feb 2026\s*8 roles active/);
+  await expect(page.locator('.clip.is-active')).toHaveCount(8);
+  await page.mouse.move(5, 5);
+  await expect(readout).toHaveText(/Today/);
+});
+
+test('hovering a project shows its preview', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'panel pratinjau hanya ada di layar lebar');
+  await page.goto('/');
+  await page.locator('.work__row[data-slug="natashagan"]').hover();
+  await expect(page.locator('.work__pane.is-on')).toHaveAttribute('data-pane', 'natashagan');
+  await expect(page.locator('.work__pane.is-on')).toContainText('453K views');
+  await page.getByRole('button', { name: 'Software' }).click();
+  await expect(page.locator('.work__pane.is-on')).toHaveAttribute('data-pane', 'fair-price-finder');
+});
+
 test('a timeline bar opens the role it stands for', async ({ page }) => {
   await page.goto('/');
   const role = page.locator('#role-youthentic');
