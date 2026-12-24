@@ -2,6 +2,7 @@
 // Proyek. kind: 'marketing' | 'tech' (filter di bagian Selected work).
 //  cover     : gambar kecil di daftar (public/images/projects/...). Kosong = tanpa gambar.
 //  result    : hasil utama, satu baris.
+//  live      : alamat situs yang bisa dicoba (opsional). Ditonjolkan sebagai tombol "Open the live site".
 //  caseStudy : isi studi kasus (dialog). Semua bagian opsional kecuali role & summary.
 //    charts[]  : grafik batang → { title, data: [[label, angka], ...], prefix, suffix, decimals, format: 'compact', note }
 //    gallery[] : bukti → { src, caption }. Hanya gambar yang filenya ada di public/ yang ditampilkan.
@@ -191,16 +192,35 @@ export const projects = [
     slug: 'fair-price-finder',
     kind: 'tech',
     title: 'Fair Price Finder',
-    category: 'AI-powered freelance pricing platform',
+    category: 'AI price estimation for freelance work',
     year: 'Feb – Aug 2026',
-    result: 'Capstone, DBS Foundation Coding Camp',
-    stack: ['Python', 'Deep learning'],
-    description: 'AI web platform that helps freelancers and clients in Indonesia estimate fair market prices for freelance services from skills, service category and project scope.',
+    result: 'Live in public beta',
+    live: 'https://fair-price-finder.vercel.app',
+    stack: ['TensorFlow', 'FastAPI', 'Python'],
+    description: 'A live AI platform that gives freelancers and clients in Indonesia a fair price range for a service, from its category, skills and duration. I worked on the AI side.',
+    cover: '/images/projects/fair-price-finder/home.webp',
     caseStudy: {
       challenge: 'Freelancers and clients in Indonesia have no reliable reference for a fair price.',
-      role: 'Capstone project, Coding Camp powered by DBS Foundation (AI Engineer cohort), with Gabrielle',
-      summary: 'An AI-powered web platform that helps freelancers and clients in Indonesia estimate fair market prices for freelance services, based on skills, service category and project scope. Built as the capstone of the DBS Foundation Coding Camp AI Engineer cohort.',
-      links: [{ label: 'GitHub profile', href: 'https://github.com/evansswork' }],
+      role: 'AI Engineer in a team of six, capstone of Coding Camp 2026 powered by DBS Foundation',
+      summary: 'Fair Price Finder estimates a fair price range for freelance services in Indonesia from the service category, the skills involved and the project duration. It is the capstone of team CC26-PSU164 in the DBS Foundation Coding Camp, open source and live in public beta. I was one of the two AI engineers, working on the AI side of the platform.',
+      contributions: [
+        'Worked on the AI side: a deep learning model in TensorFlow, trained on Indonesian freelance market data.',
+        'The model sits behind a FastAPI service that the web app calls for every estimate.',
+        'Each estimate returns three figures for negotiation: a lower bound, a median and an upper bound.',
+      ],
+      results: [
+        { value: 'Live', label: 'public beta, free to use' },
+        { value: '6', label: 'team members: 2 AI engineers, 2 data scientists, 2 full-stack developers' },
+        { value: '3', label: 'figures per estimate: lower bound, median, upper bound' },
+      ],
+      gallery: [
+        { src: '/images/projects/fair-price-finder/home.webp', caption: 'Live site: landing page' },
+        { src: '/images/projects/fair-price-finder/estimator.webp', caption: 'Estimator: category, skills and duration in, fair price range out' },
+        { src: '/images/projects/fair-price-finder/about.webp', caption: 'About page: the problem and the team' },
+      ],
+      links: [
+        { label: 'Source code on GitHub', href: 'https://github.com/ouchycode/fair-price-finder' },
+      ],
     },
   },
   {

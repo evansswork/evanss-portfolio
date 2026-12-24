@@ -18,9 +18,9 @@ export const services = [
   {
     focus: 'tech',
     label: 'Software and AI',
-    lead: 'Team projects built during the Informatics degree and the DBS Foundation Coding Camp.',
+    lead: 'Team projects from the DBS Foundation Coding Camp and the Informatics degree. One of them is live.',
     items: [
-      { title: 'Machine learning', text: 'Deep learning projects in Python, including an AI platform that estimates fair prices for freelance work.', proof: 'case:fair-price-finder' },
+      { title: 'Machine learning', text: 'The AI side of a live price-estimation platform: a TensorFlow deep learning model served through FastAPI.', proof: 'case:fair-price-finder' },
       { title: 'Web platforms', text: 'Role-based applications in Laravel and PHP with dashboards for teams, applicants and moderation.', proof: 'case:elite-scrim' },
       { title: 'Maps and bookings', text: 'A parking rental platform with map search, a booking flow and a host dashboard, styled with Tailwind CSS.', proof: 'case:spaceshare' },
     ],

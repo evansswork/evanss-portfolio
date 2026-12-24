@@ -236,8 +236,9 @@ export const experienceGroups = [
         location: 'Online',
         points: [
           'Completed an intensive AI engineering track covering Python, programming logic, and fundamental to advanced deep learning projects.',
+          'Built the AI side of the capstone, Fair Price Finder, in a team of six; the platform is live in public beta.',
         ],
-        tags: ['Python', 'Deep Learning', 'Git'],
+        tags: ['Python', 'TensorFlow', 'Deep Learning', 'Git'],
       },
     ],
   },

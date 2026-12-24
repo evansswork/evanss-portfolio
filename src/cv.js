@@ -111,7 +111,7 @@ function renderCV(version, L) {
       <div class="cvs__item cvs__item--tight">
         <p class="cvs__row"><b>${esc(p.title)}</b><span class="cvs__date">${esc(fullRange(p.year))}</span></p>
         <p class="cvs__sub">${esc(p.caseStudy.role)}${!projBullets && p.stack ? `. Tech: ${esc(p.stack.join(', '))}` : ''}</p>
-        ${projBullets ? list([`${p.description}${p.stack ? ` Tech: ${p.stack.join(', ')}.` : ''}`]) : ''}
+        ${projBullets ? list([`${p.description}${p.stack ? ` Tech: ${p.stack.join(', ')}.` : ''}${p.live ? ` Live: ${host(p.live)}.` : ''}`]) : ''}
       </div>`).join('')}</section>`,
     leadership: !org.length ? '' : L.compactOrg
       ? `<section><h2>Leadership & Activities</h2><p class="cvs__line">${esc(org.map(brief).join('; '))}</p></section>`

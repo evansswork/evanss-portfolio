@@ -85,7 +85,7 @@ src/styles/         site.css (halaman utama), cv.css
 scripts/            plugin Vite, pemeriksa konten, pengolah foto, pembuat aset (PDF CV, gambar pratinjau)
 tests/              Playwright: alur utama + aksesibilitas (axe)
 assets/photos/      foto sumber
-public/             file yang disajikan apa adanya (gambar, ikon, 404)
+public/             file yang disajikan apa adanya (gambar, ikon, PDF CV, 404, boot.js untuk layar pembuka)
 ```
 
 Versi lama (pulau 3D interaktif) tersimpan di branch lokal `archive/island-3d`.

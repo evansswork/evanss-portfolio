@@ -5,6 +5,8 @@ import AxeBuilder from '@axe-core/playwright';
 const scan = (page) => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 const summary = (r) => r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length}× ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
 
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => window.sessionStorage.setItem('evan:seen', '1')); });
+
 test('home page has no WCAG A/AA violations', async ({ page }) => {
   await page.goto('/');
   // semua role dibuka supaya isinya ikut diperiksa

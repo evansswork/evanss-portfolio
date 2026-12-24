@@ -11,8 +11,9 @@ export interface ContactIntent { label: string; subject: string; body: string }
 export interface Profile {
   name: string; fullName: string; role: string; intro: string;
   location: string; timeZone: string; availability: string; photo: string;
+  aboutPhoto?: { src: string; caption: string };
   bio: string[]; stats: Stat[];
-  contacts: { email: string; phone?: string; whatsapp?: string; linkedin?: string; github?: string; instagram?: string };
+  contacts: { email: string; phone?: string; linkedin?: string; github?: string; instagram?: string };
   contactIntents: ContactIntent[];
   cvVersions: Record<'marketing' | 'tech', { label: string; title: string; summary: string }>;
   languages?: string[];
@@ -36,7 +37,7 @@ export interface CaseStudy {
 }
 export interface Project {
   slug: string; kind: 'marketing' | 'tech'; title: string; category: string; year: string; result: string;
-  description: string; cover?: string; stack?: string[]; caseStudy: CaseStudy;
+  description: string; cover?: string; live?: string; stack?: string[]; caseStudy: CaseStudy;
 }
 
 export interface Tool { icon?: string; name: string; note: string; kind?: 'code' }

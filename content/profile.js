@@ -17,6 +17,9 @@ export const profile = {
   // Dibuat oleh `npm run portrait` dari foto di assets/photos/ (lihat README).
   photo: '/images/profile/evan-portrait.webp',
 
+  // Foto kedua di bagian About (opsional).
+  aboutPhoto: { src: '/images/profile/evan-wgg.webp', caption: 'On duty at Welcome Grateful Generation 2025' },
+
   bio: [
     'Informatics student at Petra Christian University (class of 2028), majoring in AI Engineering. I combine storytelling with sales-driven execution: TikTok campaigns, live commerce operations, and scripts built on a hook, build-up and payoff structure.',
     'I research markets and competitors, turn the findings into content angles, and build practical systems for teams: host routines, standard operating procedures and campaign workflows. The aim is content that stays consistent and converts.',
@@ -32,8 +35,8 @@ export const profile = {
 
   contacts: {
     email: 'evansspersonal@gmail.com',
+    // nomor telepon hanya dicetak di CV, tidak ditampilkan di situs
     phone: '+62 813-5281-4990',
-    whatsapp: 'https://wa.me/6281352814990',
     linkedin: 'https://www.linkedin.com/in/evansuryadinata',
     github: 'https://github.com/evansswork',
     instagram: 'https://www.instagram.com/evanss06',

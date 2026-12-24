@@ -1,5 +1,25 @@
 # Changelog
 
+## v2.4 — kedalaman visual, Fair Price Finder live
+
+- Evidence: tiap tangkapan layar tampil dengan rasio aslinya dan tidak pernah diperbesar melebihi ukuran
+  aslinya (sebelumnya di-crop 3:2 dan ditarik, sehingga gambar kecil pecah). Keterangan tampil di bawah frame.
+- Fair Price Finder ditonjolkan sebagai proyek live: peran AI Engineer dalam tim berenam, stack TensorFlow +
+  FastAPI, tombol "Open the live site", tangkapan layar situsnya, dan menjadi studi kasus unggulan untuk
+  jalur Software.
+- Pembuka: kartu kaca melayang (angka GMV dan situs live) yang miring mengikuti kursor, sorot yang mengikuti
+  kursor, dan butiran film halus di permukaan gelap.
+- About: foto kedua. Penutup: nama besar bergaris tepi.
+
+## v2.3 — layar pembuka dan perapian
+
+- Layar pembuka: hitungan 0–100 yang mengikuti pemuatan font dan potret, lalu tersingkap ke halaman. Tampil
+  sekali per sesi; dilewati untuk tautan langsung ke studi kasus/role dan bila gerak dikurangi.
+- WhatsApp tidak lagi ditampilkan di situs (nomor telepon hanya ada di CV). Pesan siap kirim lewat Gmail,
+  aplikasi email, atau salin.
+- Perapian: pembuka dua kolom sejak lebar tablet, skill sebagai chip, kolom pendidikan sejak tablet,
+  petunjuk timeline/bukti menyesuaikan kursor atau layar sentuh, bilah halaman CV senada dengan situs.
+
 ## v2.2 — untuk perekrut
 
 - Kontak: "pesan siap kirim". Pilih keperluan, sunting pesannya, lalu kirim lewat WhatsApp, Gmail, aplikasi

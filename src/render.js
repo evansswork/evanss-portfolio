@@ -19,9 +19,10 @@ const logo = (slug, name) => (ICONS.has(slug)
 
 /**
  * @param {object} data isi content/ (profile, experienceGroups, projects, services, skills, education, certificates, achievements)
- * @param {{ exists: (path: string) => boolean, now?: Date }} env exists('/images/x.webp') → apakah file ada di public/
+ * @param {{ exists: (path: string) => boolean, size: (path: string) => ({ w: number, h: number } | null), now?: Date }} env
+ *   exists('/images/x.webp') → apakah file ada di public/; size(...) → ukuran asli gambar
  */
-export function renderSite(data, { exists, now = new Date() }) {
+export function renderSite(data, { exists, size, now = new Date() }) {
   const { profile, experienceGroups, projects, services, skills, education, certificates, achievements } = data;
   const roles = experienceGroups.flatMap((g) => g.items);
   const C = profile.contacts;
@@ -48,6 +49,22 @@ export function renderSite(data, { exists, now = new Date() }) {
     ? `<a class="${cls}" href="${esc(pdf.marketing)}" data-cv download>Download CV</a>`
     : `<a class="${cls}" href="/cv">View CV</a>`);
 
+  // proyek yang ditonjolkan: marketing = yang punya grafik, tech = yang punya situs live
+  const star = { marketing: projects.find((p) => p.kind === 'marketing' && p.caseStudy.charts?.length), tech: projects.find((p) => p.kind === 'tech' && p.live) || projects.find((p) => p.kind === 'tech') };
+  const bars = (ch) => { const max = Math.max(...ch.data.map((d) => d[1])); return ch.data.map(([label, v], k) => ({ label, text: fmt(v, ch), h: ((v / max) * 100).toFixed(1), k })); };
+
+  // kartu melayang di sekitar potret: satu angka marketing, satu situs live
+  const floats = `${star.marketing ? `
+        <a class="float float--a" href="#case-${esc(star.marketing.slug)}">
+          <span class="float__label">${esc(star.marketing.caseStudy.charts[0].title)}</span>
+          <span class="float__bars" aria-hidden="true">${bars(star.marketing.caseStudy.charts[0]).map((x) => `<i style="height:${x.h}%"></i>`).join('')}</span>
+          <span class="float__value"><b>${esc(star.marketing.caseStudy.results[0].value)}</b>${esc(star.marketing.title)}</span>
+        </a>` : ''}${star.tech?.live ? `
+        <a class="float float--b" href="${esc(star.tech.live)}" target="_blank" rel="noopener">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="float__value"><b>${esc(star.tech.title)}</b>Live site, I built the AI side</span>
+        </a>` : ''}`;
+
   // ---------- Hero (dengan angka utama di dasarnya) ----------
   const hero = `
   <section class="hero" id="top">
@@ -66,7 +83,7 @@ export function renderSite(data, { exists, now = new Date() }) {
         <div class="finder">
           <img src="${esc(profile.photo)}" srcset="${esc(profile.photo.replace(/\.webp$/, '-446.webp'))} 446w, ${esc(profile.photo)} 892w" sizes="(min-width: 60rem) 26vw, 64vw" width="892" height="1330" alt="Portrait of ${esc(profile.name)}" fetchpriority="high" />
         </div>
-        <figcaption class="finder__meta"><span>${esc(profile.location)}</span><span id="local-time" data-tz="${esc(profile.timeZone)}"></span></figcaption>
+        <figcaption class="finder__meta"><span>${esc(profile.location)}</span><span id="local-time" data-tz="${esc(profile.timeZone)}"></span></figcaption>${floats}
       </figure>
     </div>
     <div class="wrap">
@@ -94,7 +111,8 @@ export function renderSite(data, { exists, now = new Date() }) {
   const about = `
   <section class="section wrap about" id="about" aria-labelledby="about-h">
     <h2 id="about-h" data-reveal>About</h2>
-    <div class="about__body">
+    <div class="about__body${profile.aboutPhoto && exists(profile.aboutPhoto.src) ? ' about__body--photo' : ''}">
+      ${profile.aboutPhoto && exists(profile.aboutPhoto.src) ? `<figure class="about__photo"><div class="brackets"><img src="${esc(profile.aboutPhoto.src)}" alt="${esc(profile.aboutPhoto.caption)}" loading="lazy" decoding="async" /></div><figcaption>${esc(profile.aboutPhoto.caption)}</figcaption></figure>` : ''}
       <div class="prose">${profile.bio.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
       <dl class="facts">
         <div><dt>Based in</dt><dd>${esc(profile.location)}</dd></div>
@@ -132,32 +150,39 @@ export function renderSite(data, { exists, now = new Date() }) {
   // ---------- Selected work: studi kasus unggulan + daftar dengan panel pratinjau ----------
   const kinds = [['all', 'All'], ['marketing', 'Marketing'], ['tech', 'Software']];
   const shot = (p) => (p.cover && exists(p.cover)
-    ? `<img src="${esc(p.cover)}" alt="" loading="lazy" decoding="async" />`
+    ? `<img${(size(p.cover)?.w || 9999) < 700 ? ' class="is-small"' : ''} src="${esc(p.cover)}" alt="" loading="lazy" decoding="async" />`
     : `<span class="work__mark" aria-hidden="true">${esc(p.title.replace(/[^A-Za-z ]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join(''))}</span>`);
-  const star = projects.find((p) => p.caseStudy.charts?.length);
-  const feature = !star ? '' : (() => {
-    const c = star.caseStudy, ch = c.charts[0];
-    const max = Math.max(...ch.data.map((d) => d[1]));
-    return `
-    <article class="feature" data-reveal aria-labelledby="feature-h">
-      <div class="feature__text">
-        <p class="feature__kicker">Featured case</p>
-        <h3 id="feature-h">${esc(star.title)}</h3>
-        <p class="feature__challenge">${esc(c.challenge || star.description)}</p>
-        <ul class="feature__list">${(c.contributions || []).slice(1, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-        <a class="btn btn--light" href="#case-${esc(star.slug)}">Read the full case</a>
-      </div>
-      <figure class="feature__chart">
+  const feature = (p, focus, on) => {
+    if (!p) return '';
+    const c = p.caseStudy, ch = c.charts?.[0];
+    const visual = ch
+      ? `<figure class="feature__chart">
         <figcaption>${esc(ch.title)}</figcaption>
-        <div class="bars" style="--n:${ch.data.length}">${ch.data.map(([label, v], k) => `<div class="bar" style="--h:${((v / max) * 100).toFixed(1)}%;--i:${k}"><b>${esc(fmt(v, ch))}</b><i></i><span>${esc(label)}</span></div>`).join('')}</div>
+        <div class="bars" style="--n:${ch.data.length}">${bars(ch).map((x) => `<div class="bar" style="--h:${x.h}%;--i:${x.k}"><b>${esc(x.text)}</b><i></i><span>${esc(x.label)}</span></div>`).join('')}</div>
         ${c.results?.[0] ? `<p class="feature__delta"><b>${esc(c.results[0].value)}</b> ${esc(c.results[0].label)}</p>` : ''}
-      </figure>
+      </figure>`
+      : p.cover && exists(p.cover)
+        ? `<figure class="feature__screen"><div class="browser"><p class="browser__bar"><i></i><i></i><i></i><span>${esc(host(p.live || ''))}</span></p><img src="${esc(p.cover)}" alt="Screenshot of ${esc(p.title)}" loading="lazy" decoding="async" /></div></figure>`
+        : '';
+    return `
+    <article class="feature${on ? ' is-on' : ''}" data-feature="${focus}" data-reveal aria-labelledby="feature-${focus}-h">
+      <div class="feature__text">
+        <p class="feature__kicker">${p.live ? '<span class="dot" aria-hidden="true"></span>Featured case, live now' : 'Featured case'}</p>
+        <h3 id="feature-${focus}-h">${esc(p.title)}</h3>
+        <p class="feature__challenge">${esc(p.live ? p.description : c.challenge || p.description)}</p>
+        <ul class="feature__list">${(c.contributions || []).slice(p.live ? 0 : 1, p.live ? 3 : 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <p class="feature__cta">
+          ${p.live ? `<a class="btn btn--light" href="${esc(p.live)}" target="_blank" rel="noopener">Open the live site</a>` : ''}
+          <a class="btn ${p.live ? 'btn--ghost' : 'btn--light'}" href="#case-${esc(p.slug)}">Read the full case</a>
+        </p>
+      </div>
+      ${visual}
     </article>`;
-  })();
+  };
   const work = `
   <section class="section wrap work" id="work" aria-labelledby="work-h">
     <h2 id="work-h" data-reveal>Selected work</h2>
-    ${feature}
+    ${feature(star.marketing, 'marketing', true)}${feature(star.tech, 'tech', false)}
     <div class="work__bar">
       <p>All ${projects.length} projects. Each opens a case study with the evidence behind it.</p>
       <div class="filter" role="group" aria-label="Filter work by type">
@@ -170,7 +195,7 @@ export function renderSite(data, { exists, now = new Date() }) {
         <li data-kind="${esc(p.kind)}">
           <a class="work__row${i === 0 ? ' is-current' : ''}" href="#case-${esc(p.slug)}" data-slug="${esc(p.slug)}">
             <span class="work__thumb">${shot(p)}</span>
-            <span class="work__main"><span class="work__title">${esc(p.title)}</span><span class="work__cat">${esc(p.category)}</span></span>
+            <span class="work__main"><span class="work__title">${esc(p.title)}${p.live ? '<span class="live-tag"><span class="dot" aria-hidden="true"></span>Live</span>' : ''}</span><span class="work__cat">${esc(p.category)}</span></span>
             <span class="work__result">${esc(p.result)}</span>
             <span class="work__year">${esc(p.year)}</span>
           </a>
@@ -192,12 +217,12 @@ export function renderSite(data, { exists, now = new Date() }) {
   <section class="evidence" id="evidence" aria-labelledby="evidence-h">
     <div class="wrap section__head">
       <h2 id="evidence-h" data-reveal>Evidence</h2>
-      <p class="section__note">${frames.length} screenshots from the dashboards and channels behind the numbers. Select a frame to open its case study.</p>
+      <p class="section__note">${frames.length} screenshots from the dashboards and channels behind the numbers. <span class="for-hover">Select</span><span class="for-touch">Swipe through and tap</span> a frame to open its case study.</p>
     </div>
     <div class="film">
       <div class="film__scroll" tabindex="0" role="region" aria-label="Evidence screenshots">
         <ul class="film__strip">
-          ${frames.map((f) => `<li><a class="frame" href="#case-${esc(f.project.slug)}"><img src="${esc(f.src)}" alt="" loading="lazy" decoding="async" /><span class="frame__cap"><b>${esc(f.project.title)}</b>${esc(f.caption)}</span></a></li>`).join('')}
+          ${frames.map((f) => { const d = size(f.src) || { w: 3, h: 2 }; return `<li><a class="frame" href="#case-${esc(f.project.slug)}" style="--w:${d.w};--h:${d.h}"><img src="${esc(f.src)}" width="${d.w}" height="${d.h}" alt="" loading="lazy" decoding="async" /><span class="frame__cap"><b>${esc(f.project.title)}</b>${esc(f.caption)}</span></a></li>`; }).join('')}
         </ul>
       </div>
     </div>
@@ -241,7 +266,7 @@ export function renderSite(data, { exists, now = new Date() }) {
     <div class="tlband">
       <div class="wrap section__head">
         <h2 id="experience-h" data-reveal>Experience</h2>
-        <p class="section__note">${roles.length} roles since ${monthName(started)}. At the busiest point, ${monthName(first + load.indexOf(peak))}, ${peak} ran at the same time. Move across the timeline to see any month, or select a bar to read what the role involved.</p>
+        <p class="section__note">${roles.length} roles since ${monthName(started)}. At the busiest point, ${monthName(first + load.indexOf(peak))}, ${peak} ran at the same time. <span class="for-hover">Move across the timeline to see any month, or select a bar to read what the role involved.</span><span class="for-touch">Swipe the timeline to see earlier months, and tap a bar to read what the role involved.</span></p>
       </div>
       <div class="tl" id="timeline" data-reveal>
         <div class="tl__scroll" tabindex="0" role="region" aria-label="Career timeline, ${monthName(started)} to today">
@@ -310,17 +335,15 @@ export function renderSite(data, { exists, now = new Date() }) {
     </div>
   </section>`;
 
-  // ---------- Contact: pilih keperluan → pesan siap kirim lewat WhatsApp, Gmail, atau aplikasi email ----------
+  // ---------- Contact: pilih keperluan → pesan siap kirim lewat Gmail atau aplikasi email ----------
   const intent0 = profile.contactIntents[0];
   const send = (subject, body) => ({
-    whatsapp: C.whatsapp ? `${C.whatsapp}?text=${encodeURIComponent(body)}` : '',
     gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(C.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
     mail: `mailto:${C.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
   });
   const to = send(intent0.subject, intent0.body);
   const channels = [
     C.linkedin && ['LinkedIn', C.linkedin, host(C.linkedin).replace('linkedin.com', ''), 'linkedin'],
-    C.whatsapp && ['WhatsApp', C.whatsapp, C.phone || '', 'whatsapp'],
     C.github && ['GitHub', C.github, host(C.github).replace('github.com/', '@'), 'github'],
     C.instagram && ['Instagram', C.instagram, host(C.instagram).replace('instagram.com/', '@'), 'instagram'],
   ].filter(Boolean);
@@ -331,7 +354,7 @@ export function renderSite(data, { exists, now = new Date() }) {
       <p class="contact__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
       <p class="contact__lead"><a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a><button class="contact__copy" type="button" data-copy="${esc(C.email)}" data-label="Copy address">Copy address</button></p>
       <div class="contact__cols">
-        <div class="composer" data-email="${esc(C.email)}" data-whatsapp="${esc(C.whatsapp || '')}">
+        <div class="composer" data-email="${esc(C.email)}">
           <h3>Send a ready-made message</h3>
           <div class="composer__intents" role="group" aria-label="What the message is about">
             ${profile.contactIntents.map((i, k) => `<button type="button" data-subject="${esc(i.subject)}" data-body="${esc(i.body)}" aria-pressed="${k === 0}">${esc(i.label)}</button>`).join('')}
@@ -339,8 +362,7 @@ export function renderSite(data, { exists, now = new Date() }) {
           <label class="composer__label" for="composer-text">Message, edit it before sending</label>
           <textarea id="composer-text" rows="8" spellcheck="false">${esc(intent0.body)}</textarea>
           <p class="composer__send">
-            ${to.whatsapp ? `<a class="btn btn--light" data-send="whatsapp" href="${esc(to.whatsapp)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}
-            <a class="btn btn--ghost" data-send="gmail" href="${esc(to.gmail)}" target="_blank" rel="noopener">Open in Gmail</a>
+            <a class="btn btn--light" data-send="gmail" href="${esc(to.gmail)}" target="_blank" rel="noopener">Open in Gmail</a>
             <a class="btn btn--ghost" data-send="mail" href="${esc(to.mail)}">Open in mail app</a>
             <button class="btn btn--ghost composer__copy" type="button" data-copy-from="#composer-text" data-label="Copy message">Copy message</button>
           </p>
@@ -357,6 +379,7 @@ export function renderSite(data, { exists, now = new Date() }) {
       <p>© ${now.getFullYear()} ${esc(profile.name)}. ${esc(profile.location)}.</p>
       <p><a href="/cv">CV</a><a href="#top">Back to top</a></p>
     </footer></div>
+    <p class="wordmark" aria-hidden="true">${esc(profile.name)}</p>
   </section>`;
 
   // ---------- Studi kasus (dialog) ----------
@@ -379,6 +402,7 @@ export function renderSite(data, { exists, now = new Date() }) {
         <h2 id="case-${esc(p.slug)}-h">${esc(p.title)}</h2>
         <p>${esc(c.role)}</p>
         <p>${esc(p.year)}</p>
+        ${p.live ? `<p class="case__live"><a class="btn" href="${esc(p.live)}" target="_blank" rel="noopener">Open the live site</a><span><span class="dot" aria-hidden="true"></span>Live now</span></p>` : ''}
       </header>
       <dl class="case__brief">
         ${c.challenge ? `<div><dt>Challenge</dt><dd>${esc(c.challenge)}</dd></div>` : ''}
@@ -403,7 +427,15 @@ export function renderSite(data, { exists, now = new Date() }) {
 
   const nav = [['services', 'What I do'], ['work', 'Work'], ['experience', 'Experience'], ['skills', 'Skills'], ['education', 'Education']];
   const navLinks = nav.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('');
-  return `
+  // layar pembuka: hanya tampil sekali per sesi, dan hanya bila JavaScript aktif (lihat public/boot.js)
+  const loader = `
+  <div class="loader" aria-hidden="true">
+    <p class="loader__name">${esc(profile.name)}</p>
+    <p class="loader__role">${esc(profile.role)}</p>
+    <p class="loader__count"><span id="loader-count">0</span></p>
+    <div class="loader__bar"><i></i></div>
+  </div>`;
+  return `${loader}
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap top__in">

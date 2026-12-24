@@ -1,6 +1,24 @@
 // Alur utama situs: halaman tampil, filter, studi kasus, timeline → role, dan halaman CV.
 import { test, expect } from '@playwright/test';
 
+// Layar pembuka hanya tampil sekali per sesi; test lain melewatinya supaya cepat.
+test.beforeEach(async ({ page }, info) => {
+  if (!info.title.includes('loader')) await page.addInitScript(() => window.sessionStorage.setItem('evan:seen', '1'));
+});
+
+test('loader counts up once per session, then reveals the page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.loader')).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/is-ready/, { timeout: 6000 });
+  await expect(page.locator('#loader-count')).toHaveText('100');
+  await expect(page.locator('.loader')).toBeHidden();
+  await expect(page.locator('h1')).toBeVisible();
+  // kunjungan berikutnya di sesi yang sama: langsung ke halaman
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/no-loader/);
+  await expect(page.locator('.loader')).toBeHidden();
+});
+
 test('home page renders its content without errors', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -90,17 +108,18 @@ test('"Hiring for" tailors services, work list and CV, also from a shared link',
   expect((await page.request.get('/files/cv/Evan-Suryadinata-CV-Tech.pdf')).headers()['content-type']).toContain('pdf');
 });
 
-test('contact composer builds WhatsApp, Gmail and mail links from the chosen message', async ({ page }) => {
+test('contact composer builds Gmail and mail links from the chosen message, and shows no WhatsApp', async ({ page }) => {
   await page.goto('/');
-  const wa = page.locator('[data-send="whatsapp"]'), gmail = page.locator('[data-send="gmail"]'), mail = page.locator('[data-send="mail"]');
-  await expect(wa).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=Hi%20Evan/);
+  const gmail = page.locator('[data-send="gmail"]'), mail = page.locator('[data-send="mail"]');
+  await expect(page.locator('body')).not.toContainText(/WhatsApp|\+62/);
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Freelance project' }).click();
   await expect(page.locator('#composer-text')).toHaveValue(/Budget:/);
   await expect(gmail).toHaveAttribute('href', /mail\.google\.com\/mail\/\?view=cm.*su=Freelance%20project.*Budget/);
   await expect(mail).toHaveAttribute('href', /^mailto:.*subject=Freelance%20project/);
   // pesan yang disunting ikut terbawa
   await page.locator('#composer-text').fill('Halo Evan, ada proyek.');
-  await expect(wa).toHaveAttribute('href', /text=Halo%20Evan%2C%20ada%20proyek\.$/);
+  await expect(gmail).toHaveAttribute('href', /body=Halo%20Evan%2C%20ada%20proyek\.$/);
 });
 
 test('section menu on small screens jumps to a section and closes', async ({ page, isMobile }) => {
@@ -110,6 +129,32 @@ test('section menu on small screens jumps to a section and closes', async ({ pag
   await page.locator('.top__menu nav a[href="#experience"]').click();
   await expect(page.locator('.top__menu')).not.toHaveAttribute('open', '');
   await expect(page.locator('#experience h2')).toBeInViewport();
+});
+
+test('Fair Price Finder is presented as live, with links to the site', async ({ page }) => {
+  await page.goto('/?for=tech');
+  const feature = page.locator('.feature.is-on');
+  await expect(feature).toContainText('Fair Price Finder');
+  await expect(feature.getByRole('link', { name: 'Open the live site' })).toHaveAttribute('href', 'https://fair-price-finder.vercel.app');
+  await expect(page.locator('.work__row[data-slug="fair-price-finder"] .live-tag')).toBeVisible();
+  await page.goto('/#case-fair-price-finder');
+  const dialog = page.locator('dialog.case[open]');
+  await expect(dialog).toContainText('AI Engineer in a team of six');
+  await expect(dialog.getByRole('link', { name: 'Open the live site' })).toBeVisible();
+  await expect(dialog.locator('.case__gallery img')).toHaveCount(3);
+});
+
+test('evidence frames keep their proportions and are never enlarged', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#evidence').scrollIntoViewIfNeeded();
+  const frames = page.locator('.frame img');
+  await expect(frames).toHaveCount(19);
+  const bad = await frames.evaluateAll((imgs) => imgs.map((img) => {
+    const r = img.getBoundingClientRect(), w = Number(img.getAttribute('width')), h = Number(img.getAttribute('height'));
+    const stretched = Math.abs(r.width / r.height - w / h) > 0.02; // rasio berubah = gambar ditarik
+    return (stretched || r.width > w + 1) ? `${img.getAttribute('src')} ${Math.round(r.width)}x${Math.round(r.height)} vs ${w}x${h}` : null;
+  }).filter(Boolean));
+  expect(bad).toEqual([]);
 });
 
 test('a timeline bar opens the role it stands for', async ({ page }) => {

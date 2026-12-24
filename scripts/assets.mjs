@@ -23,6 +23,7 @@ for (const version of Object.keys(profile.cvVersions)) {
 }
 
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+await page.addInitScript("sessionStorage.setItem('evan:seen', '1')"); // tanpa layar pembuka
 await page.goto(`${site}/`, { waitUntil: 'networkidle' });
 await page.addStyleTag({ content: '.top, .hero__cta, .results, #local-time { display: none } .hero__grid { min-height: 630px; padding-block: 0 } .hero__portrait { max-width: 21rem }' });
 await page.waitForTimeout(1800); // animasi pembuka selesai

@@ -1,6 +1,36 @@
 // Interaksi halaman utama. Isi halaman sudah ada di HTML, jadi tanpa file ini pun semuanya tetap terbaca.
-document.documentElement.classList.add('js');
+const root = document.documentElement;
+root.classList.add('js');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- Layar pembuka: angka mengikuti pemuatan font + potret, minimal 1 detik, lalu halaman tersingkap ----------
+// public/boot.js yang memutuskan tampil/tidaknya (sekali per sesi). `ready` selesai saat halaman sudah terlihat.
+const ready = new Promise((resolve) => {
+  const loader = document.querySelector('.loader');
+  if (!loader || root.classList.contains('no-loader') || root.classList.contains('is-ready')) { root.classList.add('is-ready'); resolve(); return; }
+  const count = loader.querySelector('#loader-count');
+  const portrait = document.querySelector('.hero__portrait img');
+  const tasks = [
+    document.fonts.ready,
+    portrait.complete ? Promise.resolve() : new Promise((r) => { portrait.addEventListener('load', r, { once: true }); portrait.addEventListener('error', r, { once: true }); }),
+  ];
+  let done = 0, shown = 0;
+  tasks.forEach((t) => t.then(() => { done += 1; }));
+  const t0 = performance.now();
+  const tick = (now) => {
+    // tidak pernah mendahului pemuatan yang sebenarnya, dan tidak lebih cepat dari 1 detik
+    const target = Math.min(done / tasks.length, (now - t0) / 1000);
+    shown = target - shown < 0.005 ? target : shown + (target - shown) * 0.14;
+    count.textContent = String(Math.round(shown * 100));
+    loader.style.setProperty('--p', shown.toFixed(3));
+    if (shown < 1 && now - t0 < 4000) { requestAnimationFrame(tick); return; }
+    count.textContent = '100';
+    loader.style.setProperty('--p', '1');
+    try { window.sessionStorage.setItem('evan:seen', '1'); } catch { /* penyimpanan diblokir */ }
+    setTimeout(() => { root.classList.add('is-ready'); resolve(); }, 280);
+  };
+  requestAnimationFrame(tick);
+});
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // ---------- Selected work: filter + panel pratinjau mengikuti baris yang disorot ----------
@@ -31,6 +61,7 @@ function setFocus(focus, { filterWork = true } = {}) {
   if (!btn) return;
   focusButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
   document.querySelectorAll('.services__track').forEach((t) => t.classList.toggle('is-on', t.dataset.track === focus));
+  document.querySelectorAll('.feature').forEach((f) => f.classList.toggle('is-on', f.dataset.feature === focus));
   document.querySelectorAll('[data-cv]').forEach((a) => { a.href = btn.dataset.cv; });
   if (filterWork) filter?.querySelector(`[data-filter="${focus}"]`)?.click();
 }
@@ -105,7 +136,8 @@ const seen = new IntersectionObserver((entries) => {
     if (!reduced) en.target.querySelectorAll('[data-count]').forEach(countUp);
   });
 }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
-document.querySelectorAll('[data-reveal]').forEach((el) => seen.observe(el));
+// mulai mengamati setelah layar pembuka selesai, supaya animasi tidak habis di balik layar itu
+ready.then(() => document.querySelectorAll('[data-reveal]').forEach((el) => seen.observe(el)));
 
 // ---------- Timeline: mulai dari bulan terbaru di layar sempit; geser kursor untuk melihat bulan mana pun ----------
 const timeline = document.querySelector('.tl');
@@ -140,6 +172,21 @@ if (timeline) {
   }
 }
 
+// ---------- Hero: sorot mengikuti kursor, potret + kartu melayang miring mengikuti arah kursor ----------
+const hero = document.querySelector('.hero');
+const portraitBox = document.querySelector('.hero__portrait');
+if (hero && !reduced && window.matchMedia('(hover: hover)').matches) {
+  hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    hero.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+    hero.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+    portraitBox.style.setProperty('--ry', `${((x - 0.5) * 9).toFixed(2)}deg`);
+    portraitBox.style.setProperty('--rx', `${((0.5 - y) * 7).toFixed(2)}deg`);
+  });
+  hero.addEventListener('pointerleave', () => ['--mx', '--my'].forEach((v) => hero.style.removeProperty(v)) || ['--rx', '--ry'].forEach((v) => portraitBox.style.removeProperty(v)));
+}
+
 // ---------- Jam setempat di bawah potret ----------
 const clock = document.querySelector('#local-time');
 if (clock) {
@@ -156,17 +203,16 @@ document.querySelectorAll('[data-copy], [data-copy-from]').forEach((btn) => btn.
   setTimeout(() => { btn.textContent = btn.dataset.label; }, 2200);
 }));
 
-// ---------- Pesan siap kirim: keperluan → isi pesan → tautan WhatsApp / Gmail / aplikasi email ----------
+// ---------- Pesan siap kirim: keperluan → isi pesan → tautan Gmail / aplikasi email ----------
 const composer = document.querySelector('.composer');
 if (composer) {
   const text = composer.querySelector('textarea');
   const intents = [...composer.querySelectorAll('[data-body]')];
-  const { email, whatsapp } = composer.dataset;
+  const { email } = composer.dataset;
   let subject = intents[0].dataset.subject;
   const link = (kind) => composer.querySelector(`[data-send="${kind}"]`);
   const sync = () => {
     const body = encodeURIComponent(text.value), su = encodeURIComponent(subject);
-    if (link('whatsapp')) link('whatsapp').href = `${whatsapp}?text=${body}`;
     link('gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${su}&body=${body}`;
     link('mail').href = `mailto:${email}?subject=${su}&body=${body}`;
   };
