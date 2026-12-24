@@ -108,18 +108,18 @@ test('"Hiring for" tailors services, work list and CV, also from a shared link',
   expect((await page.request.get('/files/cv/Evan-Suryadinata-CV-Tech.pdf')).headers()['content-type']).toContain('pdf');
 });
 
-test('contact composer builds Gmail and mail links from the chosen message, and shows no WhatsApp', async ({ page }) => {
+test('contact offers copy, Gmail and CV download, and shows no WhatsApp', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   await page.goto('/');
-  const gmail = page.locator('[data-send="gmail"]'), mail = page.locator('[data-send="mail"]');
-  await expect(page.locator('body')).not.toContainText(/WhatsApp|\+62/);
+  const contact = page.locator('#contact');
+  await expect(page.locator('body')).not.toContainText(/WhatsApp|\+62|ready-made message/);
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Freelance project' }).click();
-  await expect(page.locator('#composer-text')).toHaveValue(/Budget:/);
-  await expect(gmail).toHaveAttribute('href', /mail\.google\.com\/mail\/\?view=cm.*su=Freelance%20project.*Budget/);
-  await expect(mail).toHaveAttribute('href', /^mailto:.*subject=Freelance%20project/);
-  // pesan yang disunting ikut terbawa
-  await page.locator('#composer-text').fill('Halo Evan, ada proyek.');
-  await expect(gmail).toHaveAttribute('href', /body=Halo%20Evan%2C%20ada%20proyek\.$/);
+  await expect(contact.getByRole('link', { name: 'Write in Gmail' })).toHaveAttribute('href', /mail\.google\.com\/mail\/\?view=cm.*to=evansspersonal%40gmail\.com/);
+  await expect(contact.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', /CV-Marketing\.pdf$/);
+  await expect(contact.locator('.contact__channels a')).toHaveCount(3);
+  await contact.getByRole('button', { name: 'Copy address' }).click();
+  await expect(contact.getByRole('button', { name: /Copied|Select the address/ })).toBeVisible();
+  await expect(page.locator('.footer__nav a')).toHaveCount(7);
 });
 
 test('section menu on small screens jumps to a section and closes', async ({ page, isMobile }) => {

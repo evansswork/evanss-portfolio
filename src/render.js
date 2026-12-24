@@ -17,6 +17,23 @@ const logo = (slug, name) => (ICONS.has(slug)
   : `<span class="logo logo--text" aria-hidden="true">${esc(name.length <= 2 ? name : name.slice(0, 1))}</span>`);
 
 
+// Ikon garis sederhana (24x24) untuk layanan dan tombol.
+const ICON = {
+  live: '<circle cx="12" cy="12" r="2.4"/><path d="M7.6 7.6a6.2 6.2 0 0 0 0 8.8M16.4 7.6a6.2 6.2 0 0 1 0 8.8M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>',
+  play: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.4 9.2v5.6l4.6-2.8z"/>',
+  frames: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M3 15h18M8 5v4M16 5v4M8 15v4M16 15v4"/>',
+  script: '<path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v4.5H19M9 12h7M9 16h5"/>',
+  nodes: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.6 7.3l3.8 3.4M6.6 16.7l3.8-3.4M13.6 10.7l3.8-3.4M13.6 13.3l3.8 3.4"/>',
+  window: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9.5 6.5h.01"/>',
+  pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  out: '<path d="M8 16L16 8M9 8h7v7"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  down: '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
+  up: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ''}</svg>`;
+
 /**
  * @param {object} data isi content/ (profile, experienceGroups, projects, services, skills, education, certificates, achievements)
  * @param {{ exists: (path: string) => boolean, size: (path: string) => ({ w: number, h: number } | null), now?: Date }} env
@@ -83,7 +100,7 @@ export function renderSite(data, { exists, size, now = new Date() }) {
         <div class="finder">
           <img src="${esc(profile.photo)}" srcset="${esc(profile.photo.replace(/\.webp$/, '-446.webp'))} 446w, ${esc(profile.photo)} 892w" sizes="(min-width: 60rem) 26vw, 64vw" width="892" height="1330" alt="Portrait of ${esc(profile.name)}" fetchpriority="high" />
         </div>
-        <figcaption class="finder__meta"><span>${esc(profile.location)}</span><span id="local-time" data-tz="${esc(profile.timeZone)}"></span></figcaption>${floats}
+        <figcaption class="finder__meta"><span>${esc(profile.location)}</span><span id="local-time" data-clock data-tz="${esc(profile.timeZone)}"></span></figcaption>${floats}
       </figure>
     </div>
     <div class="wrap">
@@ -111,14 +128,23 @@ export function renderSite(data, { exists, size, now = new Date() }) {
   const about = `
   <section class="section wrap about" id="about" aria-labelledby="about-h">
     <h2 id="about-h" data-reveal>About</h2>
-    <div class="about__body${profile.aboutPhoto && exists(profile.aboutPhoto.src) ? ' about__body--photo' : ''}">
-      ${profile.aboutPhoto && exists(profile.aboutPhoto.src) ? `<figure class="about__photo"><div class="brackets"><img src="${esc(profile.aboutPhoto.src)}" alt="${esc(profile.aboutPhoto.caption)}" loading="lazy" decoding="async" /></div><figcaption>${esc(profile.aboutPhoto.caption)}</figcaption></figure>` : ''}
-      <div class="prose">${profile.bio.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-      <dl class="facts">
-        <div><dt>Based in</dt><dd>${esc(profile.location)}</dd></div>
-        <div><dt>Studying</dt><dd>${esc(education[0].degree)}<br />${esc(education[0].school)}, ${esc(education[0].period)}</dd></div>
-        ${ongoing.length ? `<div><dt>Currently</dt><dd><ul class="facts__now">${ongoing.map((x) => `<li><a href="#role-${esc(x.id)}">${esc(x.role)}, ${esc(x.short || x.company)}</a></li>`).join('')}</ul></dd></div>` : ''}
-      </dl>
+    <div class="bento" data-stagger>
+      ${profile.aboutPhoto && exists(profile.aboutPhoto.src) ? `<figure class="card bento__photo"><img src="${esc(profile.aboutPhoto.src)}" alt="${esc(profile.aboutPhoto.caption)}" loading="lazy" decoding="async" /><figcaption>${esc(profile.aboutPhoto.caption)}</figcaption></figure>` : ''}
+      <div class="card bento__bio">${profile.bio.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+      <div class="card bento__fact">
+        <p class="card__label">Based in</p>
+        <p class="card__value">${esc(profile.location)}</p>
+        <p class="card__sub"><span data-clock data-tz="${esc(profile.timeZone)}"></span></p>
+      </div>
+      <div class="card bento__fact">
+        <p class="card__label">Studying</p>
+        <p class="card__value">${esc(education[0].degree)}</p>
+        <p class="card__sub">${esc(education[0].school)}, ${esc(education[0].period)}</p>
+      </div>
+      ${ongoing.length ? `<div class="card bento__now">
+        <p class="card__label"><span class="dot" aria-hidden="true"></span>Currently</p>
+        <ul>${ongoing.map((x) => `<li><a href="#role-${esc(x.id)}"><b>${esc(x.short || x.company)}</b><span>${esc(x.role)}</span></a></li>`).join('')}</ul>
+      </div>` : ''}
     </div>
   </section>`;
 
@@ -137,10 +163,10 @@ export function renderSite(data, { exists, size, now = new Date() }) {
       <div class="services__track${i === 0 ? ' is-on' : ''}" data-track="${esc(t.focus)}">
         <h3 class="services__label">${esc(t.label)}</h3>
         <p class="services__lead">${esc(t.lead)}</p>
-        <ul class="services__list">
+        <ul class="services__list" data-stagger>
           ${t.items.map((s) => {
             const p = bySlug(s.proof.replace('case:', ''));
-            return `<li><a class="service" href="#case-${esc(p.slug)}"><span class="service__title">${esc(s.title)}</span><span class="service__text">${esc(s.text)}</span><span class="service__proof"><b>${esc(p.result)}</b><span>${esc(p.title)}</span></span></a></li>`;
+            return `<li><a class="card service" href="#case-${esc(p.slug)}"><span class="service__icon">${icon(s.icon)}</span><span class="service__go">${icon('out')}</span><span class="service__title">${esc(s.title)}</span><span class="service__text">${esc(s.text)}</span><span class="service__proof"><b>${esc(p.result)}</b><span>${esc(p.title)}</span></span></a></li>`;
           }).join('')}
         </ul>
       </div>`).join('')}
@@ -279,9 +305,9 @@ export function renderSite(data, { exists, size, now = new Date() }) {
         <p class="tl__legend wrap"><span><i class="key key--work"></i>Paid work</span><span><i class="key key--org"></i>Organisation or programme</span><span><i class="key key--live"></i>Ongoing</span></p>
       </div>
     </div>
-    <div class="wrap xgroups">
+    <div class="wrap xgroups" data-stagger>
       ${experienceGroups.map((g) => `
-      <section class="xgroup" aria-labelledby="xg-${esc(g.id)}">
+      <section class="card xgroup" aria-labelledby="xg-${esc(g.id)}">
         <header><h3 id="xg-${esc(g.id)}">${esc(g.title)}</h3><p>${esc(g.subtitle)}</p></header>
         <ul>
           ${g.items.map((x) => `
@@ -307,11 +333,11 @@ export function renderSite(data, { exists, size, now = new Date() }) {
   const skillsHtml = `
   <section class="section wrap skills" id="skills" aria-labelledby="skills-h">
     <h2 id="skills-h" data-reveal>Skills and tools</h2>
-    <div class="toolwall">
+    <div class="toolwall" data-stagger>
       <div><h3>Platforms</h3><ul class="tools">${skills.tools.filter((t) => t.kind !== 'code').map(tool).join('')}</ul></div>
       <div><h3>Code</h3><ul class="tools">${skills.tools.filter((t) => t.kind === 'code').map(tool).join('')}</ul></div>
     </div>
-    <div class="skills__groups">
+    <div class="skills__groups" data-stagger>
       ${skills.groups.map((g) => `<div><h3>${esc(g.title)}</h3><ul class="skills__list">${g.items.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`).join('')}
     </div>
   </section>`;
@@ -321,13 +347,13 @@ export function renderSite(data, { exists, size, now = new Date() }) {
   <section class="section education" id="education" aria-labelledby="education-h">
     <div class="wrap">
       <h2 id="education-h" data-reveal>Education and awards</h2>
-      <div class="education__cols">
-        <div><h3>Education</h3><ul class="records">${education.map((e) => `<li><b>${esc(e.school)}</b><span>${esc(e.degree)}</span><span class="records__meta">${esc(e.period)}</span></li>`).join('')}</ul></div>
-        <div><h3>Awards</h3><ul class="records">${achievements.map((a) => {
+      <div class="education__cols" data-stagger>
+        <div class="card"><h3>Education</h3><ul class="records">${education.map((e) => `<li><b>${esc(e.school)}</b><span>${esc(e.degree)}</span><span class="records__meta">${esc(e.period)}</span></li>`).join('')}</ul></div>
+        <div class="card"><h3>Awards</h3><ul class="records">${achievements.map((a) => {
           const p = proof(a.proof);
           return `<li><b>${esc(a.title)}</b><span>${esc(a.issuer)}</span><span class="records__meta">${esc(a.year)}${p ? ` <a class="link" ${p.attrs}>${p.text}</a>` : ''}</span></li>`;
         }).join('')}</ul></div>
-        <div><h3>Certifications</h3><ul class="records">${certificates.map((c) => {
+        <div class="card"><h3>Certifications</h3><ul class="records">${certificates.map((c) => {
           const href = c.file && exists(c.file) ? c.file : c.link;
           return `<li><b>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><span class="records__meta">${esc(c.issuer)}, ${esc(c.year)}</span></li>`;
         }).join('')}</ul></div>
@@ -335,49 +361,30 @@ export function renderSite(data, { exists, size, now = new Date() }) {
     </div>
   </section>`;
 
-  // ---------- Contact: pilih keperluan → pesan siap kirim lewat Gmail atau aplikasi email ----------
-  const intent0 = profile.contactIntents[0];
-  const send = (subject, body) => ({
-    gmail: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(C.email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
-    mail: `mailto:${C.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
-  });
-  const to = send(intent0.subject, intent0.body);
+  // ---------- Contact + footer ----------
+  const gmail = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(C.email)}`;
   const channels = [
-    C.linkedin && ['LinkedIn', C.linkedin, host(C.linkedin).replace('linkedin.com', ''), 'linkedin'],
+    C.linkedin && ['LinkedIn', C.linkedin, host(C.linkedin).replace('linkedin.com', ''), 'in'],
     C.github && ['GitHub', C.github, host(C.github).replace('github.com/', '@'), 'github'],
     C.instagram && ['Instagram', C.instagram, host(C.instagram).replace('instagram.com/', '@'), 'instagram'],
   ].filter(Boolean);
   const contact = `
   <section class="contact" id="contact" aria-labelledby="contact-h">
     <div class="wrap">
-      <h2 id="contact-h" data-reveal>Contact</h2>
       <p class="contact__status"><span class="dot" aria-hidden="true"></span>${esc(profile.availability)}</p>
-      <p class="contact__lead"><a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a><button class="contact__copy" type="button" data-copy="${esc(C.email)}" data-label="Copy address">Copy address</button></p>
-      <div class="contact__cols">
-        <div class="composer" data-email="${esc(C.email)}">
-          <h3>Send a ready-made message</h3>
-          <div class="composer__intents" role="group" aria-label="What the message is about">
-            ${profile.contactIntents.map((i, k) => `<button type="button" data-subject="${esc(i.subject)}" data-body="${esc(i.body)}" aria-pressed="${k === 0}">${esc(i.label)}</button>`).join('')}
-          </div>
-          <label class="composer__label" for="composer-text">Message, edit it before sending</label>
-          <textarea id="composer-text" rows="8" spellcheck="false">${esc(intent0.body)}</textarea>
-          <p class="composer__send">
-            <a class="btn btn--light" data-send="gmail" href="${esc(to.gmail)}" target="_blank" rel="noopener">Open in Gmail</a>
-            <a class="btn btn--ghost" data-send="mail" href="${esc(to.mail)}">Open in mail app</a>
-            <button class="btn btn--ghost composer__copy" type="button" data-copy-from="#composer-text" data-label="Copy message">Copy message</button>
-          </p>
-        </div>
-        <div>
-          <h3>Elsewhere</h3>
-          <ul class="contact__channels">${channels.map(([label, href, handle, icon]) => `<li><a href="${esc(href)}" target="_blank" rel="noopener">${logo(icon, label === 'LinkedIn' ? 'in' : label)}<b>${label}</b><span>${esc(handle)}</span></a></li>`).join('')}
-            <li>${cvButton('contact__cv')}</li>
-          </ul>
-        </div>
-      </div>
+      <h2 id="contact-h" data-reveal>Get in touch</h2>
+      <a class="contact__mail" href="mailto:${esc(C.email)}">${esc(C.email)}</a>
+      <p class="contact__actions">
+        <button class="btn" type="button" data-copy="${esc(C.email)}" data-label="Copy address">${icon('copy')}<span>Copy address</span></button>
+        <a class="btn btn--ghost" href="${esc(gmail)}" target="_blank" rel="noopener">${icon('mail')}<span>Write in Gmail</span></a>
+        ${hasPdf ? `<a class="btn btn--ghost" href="${esc(pdf.marketing)}" data-cv download>${icon('down')}<span>Download CV</span></a>` : `<a class="btn btn--ghost" href="/cv">${icon('down')}<span>View CV</span></a>`}
+      </p>
+      <ul class="contact__channels" data-stagger>${channels.map(([label, href, handle, ic]) => `<li><a class="card" href="${esc(href)}" target="_blank" rel="noopener">${logo(ic, ic)}<span><b>${label}</b><span>${esc(handle)}</span></span>${icon('out')}</a></li>`).join('')}</ul>
     </div>
     <div class="wrap"><footer class="footer">
-      <p>© ${now.getFullYear()} ${esc(profile.name)}. ${esc(profile.location)}.</p>
-      <p><a href="/cv">CV</a><a href="#top">Back to top</a></p>
+      <p class="footer__copy">© ${now.getFullYear()} ${esc(profile.name)}<span>${esc(profile.location)}, <span data-clock data-tz="${esc(profile.timeZone)}"></span></span></p>
+      <nav class="footer__nav" aria-label="Footer"><a href="#about">About</a><a href="#services">What I do</a><a href="#work">Work</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#education">Education</a><a href="/cv">CV</a></nav>
+      <a class="footer__top" href="#top" aria-label="Back to top">${icon('up')}</a>
     </footer></div>
     <p class="wordmark" aria-hidden="true">${esc(profile.name)}</p>
   </section>`;

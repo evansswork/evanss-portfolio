@@ -137,7 +137,7 @@ const seen = new IntersectionObserver((entries) => {
   });
 }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
 // mulai mengamati setelah layar pembuka selesai, supaya animasi tidak habis di balik layar itu
-ready.then(() => document.querySelectorAll('[data-reveal]').forEach((el) => seen.observe(el)));
+ready.then(() => document.querySelectorAll('[data-reveal], [data-stagger]').forEach((el) => seen.observe(el)));
 
 // ---------- Timeline: mulai dari bulan terbaru di layar sempit; geser kursor untuk melihat bulan mana pun ----------
 const timeline = document.querySelector('.tl');
@@ -187,40 +187,18 @@ if (hero && !reduced && window.matchMedia('(hover: hover)').matches) {
   hero.addEventListener('pointerleave', () => ['--mx', '--my'].forEach((v) => hero.style.removeProperty(v)) || ['--rx', '--ry'].forEach((v) => portraitBox.style.removeProperty(v)));
 }
 
-// ---------- Jam setempat di bawah potret ----------
-const clock = document.querySelector('#local-time');
-if (clock) {
-  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: clock.dataset.tz });
-  const tick = () => { clock.textContent = `${time.format(new Date())} local time`; };
+// ---------- Jam setempat (di bawah potret, di About, dan di footer) ----------
+const clocks = [...document.querySelectorAll('[data-clock]')];
+if (clocks.length) {
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: clocks[0].dataset.tz });
+  const tick = () => clocks.forEach((c) => { c.textContent = `${time.format(new Date())} local time`; });
   tick();
   setInterval(tick, 30_000);
 }
 
-// ---------- Tombol salin (alamat email, isi pesan) ----------
-document.querySelectorAll('[data-copy], [data-copy-from]').forEach((btn) => btn.addEventListener('click', async () => {
-  const text = btn.dataset.copy ?? document.querySelector(btn.dataset.copyFrom).value;
-  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Select the text to copy it'; }
-  setTimeout(() => { btn.textContent = btn.dataset.label; }, 2200);
+// ---------- Tombol salin alamat email ----------
+document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+  const label = btn.querySelector('span') || btn;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); label.textContent = 'Copied'; } catch { label.textContent = 'Select the address to copy it'; }
+  setTimeout(() => { label.textContent = btn.dataset.label; }, 2200);
 }));
-
-// ---------- Pesan siap kirim: keperluan → isi pesan → tautan Gmail / aplikasi email ----------
-const composer = document.querySelector('.composer');
-if (composer) {
-  const text = composer.querySelector('textarea');
-  const intents = [...composer.querySelectorAll('[data-body]')];
-  const { email } = composer.dataset;
-  let subject = intents[0].dataset.subject;
-  const link = (kind) => composer.querySelector(`[data-send="${kind}"]`);
-  const sync = () => {
-    const body = encodeURIComponent(text.value), su = encodeURIComponent(subject);
-    link('gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${su}&body=${body}`;
-    link('mail').href = `mailto:${email}?subject=${su}&body=${body}`;
-  };
-  intents.forEach((b) => b.addEventListener('click', () => {
-    intents.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    subject = b.dataset.subject;
-    text.value = b.dataset.body;
-    sync();
-  }));
-  text.addEventListener('input', sync);
-}

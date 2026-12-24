@@ -79,7 +79,7 @@ Repo terhubung ke Vercel (proyek `evanss-portfolio`): setiap push ke `main` otom
 ```
 content/            data situs (yang paling sering diubah)
 src/render.js       menyusun HTML halaman utama dari content/ (dijalankan saat build)
-src/main.js         interaksi: saklar "Hiring for", pratinjau karya, dialog studi kasus, scrub timeline, composer kontak
+src/main.js         interaksi: layar pembuka, saklar "Hiring for", pratinjau karya, dialog studi kasus, scrub timeline
 src/cv.js           halaman CV
 src/styles/         site.css (halaman utama), cv.css
 scripts/            plugin Vite, pemeriksa konten, pengolah foto, pembuat aset (PDF CV, gambar pratinjau)

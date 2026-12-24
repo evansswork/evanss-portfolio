@@ -42,13 +42,6 @@ export const profile = {
     instagram: 'https://www.instagram.com/evanss06',
   },
 
-  // Pilihan keperluan di bagian Contact: membuka email yang sudah terisi.
-  contactIntents: [
-    { label: 'Hiring for a role', subject: 'Role opportunity', body: "Hi Evan,\n\nI'm [name] from [company]. We are hiring for [role] and would like to talk.\n\nCould we schedule a call this week?\n\nRegards," },
-    { label: 'Freelance project', subject: 'Freelance project', body: 'Hi Evan,\n\nI have a [content / marketing / web] project I would like your help with.\n\nScope: \nTimeline: \nBudget: \n\nRegards,' },
-    { label: 'Content collaboration', subject: 'Content collaboration', body: 'Hi Evan,\n\nI would like to collaborate on [idea]. Here is what I have in mind:\n\n' },
-  ],
-
   // CV (halaman /cv): dua versi, masing-masing satu halaman. Ditulis tanpa kata ganti "I" (standar CV/ATS).
   cvVersions: {
     marketing: {

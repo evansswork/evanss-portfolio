@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.0 — tema gelap penuh
+
+- Seluruh halaman kini memakai satu tema gelap ala aplikasi editing: isi duduk di panel berlapis di atas latar
+  navy, dengan satu aksen merah-koral. Bagian terang yang dulu berupa daftar polos sudah tidak ada.
+- About menjadi susunan bento (foto, bio, lokasi + jam setempat, studi, pekerjaan saat ini).
+- "What I do" menjadi kartu berikon; tools dan skill berupa ubin dan chip; pendidikan, penghargaan dan
+  sertifikat berupa panel; daftar role per kelompok berupa panel.
+- Kontak dan footer dirombak: "Send a ready-made message" dihapus. Sekarang: alamat email besar, tombol
+  Copy address / Write in Gmail / Download CV, tiga kanal, footer dengan navigasi dan tombol ke atas.
+- Navigasi header berbentuk pil; kartu dan butir naik bergantian saat masuk layar.
+- Dialog studi kasus dan halaman 404 mengikuti tema gelap.
+
 ## v2.4 — kedalaman visual, Fair Price Finder live
 
 - Evidence: tiap tangkapan layar tampil dengan rasio aslinya dan tidak pernah diperbesar melebihi ukuran

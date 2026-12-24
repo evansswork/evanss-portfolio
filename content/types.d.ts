@@ -7,14 +7,12 @@ export type ProofRef = `case:${string}` | `xp:${string}` | `file:${string}` | `u
 export type YearMonth = `${number}-${string}`;
 
 export interface Stat { value: string; label: string; note: string; proof?: ProofRef }
-export interface ContactIntent { label: string; subject: string; body: string }
 export interface Profile {
   name: string; fullName: string; role: string; intro: string;
   location: string; timeZone: string; availability: string; photo: string;
   aboutPhoto?: { src: string; caption: string };
   bio: string[]; stats: Stat[];
   contacts: { email: string; phone?: string; linkedin?: string; github?: string; instagram?: string };
-  contactIntents: ContactIntent[];
   cvVersions: Record<'marketing' | 'tech', { label: string; title: string; summary: string }>;
   languages?: string[];
 }
@@ -46,6 +44,6 @@ export interface Skills { groups: { id: 'marketing' | 'tech' | 'soft'; title: st
 export interface Education { school: string; degree: string; period: string }
 export interface Certificate { title: string; issuer: string; year: string; file?: string; link?: string }
 export interface Achievement { title: string; issuer: string; year: string; proof?: ProofRef }
-export interface ServiceTrack { focus: 'marketing' | 'tech'; label: string; lead: string; items: { title: string; text: string; proof: ProofRef }[] }
+export interface ServiceTrack { focus: 'marketing' | 'tech'; label: string; lead: string; items: { icon: 'live' | 'play' | 'frames' | 'script' | 'nodes' | 'window' | 'pin'; title: string; text: string; proof: ProofRef }[] }
 
 export interface Settings { siteUrl: string; vercelAnalytics?: boolean }
