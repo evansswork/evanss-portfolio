@@ -1,0 +1,45 @@
+/* Halaman /cv. Lembar CV memakai font standar (Arial) dan satu kolom supaya terbaca sistem ATS. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #e6eaf0; color: #0f1b2e; font: 400 1rem/1.5 'Helvetica Neue', Arial, sans-serif; }
+h1, h2, p, ul { margin: 0; }
+:focus-visible { outline: 2px solid #0f1b2e; outline-offset: 3px; }
+
+.bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding: 0.7rem clamp(1rem, 4vw, 2rem); background: #fff; border-bottom: 1px solid #d3dae3; }
+.bar__back { margin-right: auto; color: inherit; font-weight: 700; text-underline-offset: 0.25em; }
+.bar__switches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.switch { display: inline-flex; border: 1px solid #aeb8c6; border-radius: 4px; overflow: hidden; }
+.switch button { padding: 0.42rem 0.85rem; border: 0; background: transparent; color: #4b576b; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.switch button + button { border-left: 1px solid #aeb8c6; }
+.switch button[aria-pressed='true'] { background: #14264a; color: #fff; }
+.switch button:focus-visible { outline-offset: -3px; }
+.bar__print { padding: 0.5rem 1rem; border: 1px solid #14264a; border-radius: 4px; background: #14264a; color: #fff; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.bar__print:hover { background: #1d3562; }
+
+.stage { padding: clamp(1rem, 4vw, 2.5rem); overflow-x: auto; }
+.sheet { width: min(210mm, 100%); min-height: 297mm; margin: 0 auto; padding: 11mm 12mm; background: #fff; color: #000; box-shadow: 0 1rem 3rem rgb(15 27 46 / 0.18); }
+.probe { position: absolute; left: -10000px; top: 0; width: 186mm; min-height: 0; padding: 0; box-shadow: none; visibility: hidden; }
+
+.cvs { font-family: Arial, Helvetica, 'Liberation Sans', sans-serif; font-size: 10pt; line-height: 1.36; font-variant-ligatures: none; }
+.cvs__head { padding-bottom: 3mm; border-bottom: 1.5px solid #000; }
+.cvs__head h1 { font-size: 20pt; font-weight: 700; line-height: 1.1; }
+.cvs__title { margin-top: 1mm; font-size: 10.5pt; }
+.cvs__contact { margin-top: 1.2mm; font-size: 9.3pt; line-height: 1.4; }
+.cvs h2 { margin: 3.4mm 0 1.4mm; padding-bottom: 0.6mm; border-bottom: 1px solid #000; font-size: 11pt; font-weight: 700; }
+.cvs__item { margin-bottom: 2mm; break-inside: avoid; }
+.cvs__item--tight { margin-bottom: 1.4mm; }
+.cvs__row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.cvs__what { flex: 1; min-width: 0; }
+.cvs__date { flex: none; font-size: 9.5pt; white-space: nowrap; }
+.cvs__sub { color: #222; font-size: 9.5pt; }
+.cvs__pts { margin: 0.6mm 0 0 4.5mm; padding: 0; list-style: disc; }
+.cvs__pts li { margin: 0.5mm 0; }
+.cvs__line { margin: 0.7mm 0; }
+
+@media (max-width: 720px) { .sheet { min-height: 0; padding: 7mm 6mm; } }
+@media print {
+  @page { size: A4; margin: 11mm 12mm; }
+  body { background: #fff; }
+  .bar { display: none; }
+  .stage { padding: 0; overflow: visible; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}

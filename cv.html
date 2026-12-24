@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CV | %NAME%</title>
+  <meta name="description" content="Curriculum vitae of %NAME%, in marketing and tech versions. Print or save as PDF." />
+  <link rel="canonical" href="%SITE_URL%/cv" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/src/styles/cv.css" />
+</head>
+<body>
+  <header class="bar">
+    <a class="bar__back" href="/">%NAME%</a>
+    <div class="bar__switches">
+      <div class="switch" role="group" aria-label="CV version">
+        <button type="button" data-version="marketing" aria-pressed="true">Marketing</button>
+        <button type="button" data-version="tech" aria-pressed="false">Tech</button>
+      </div>
+      <div class="switch" role="group" aria-label="CV length">
+        <button type="button" data-length="page" aria-pressed="true">One page</button>
+        <button type="button" data-length="full" aria-pressed="false">Full</button>
+      </div>
+    </div>
+    <button class="bar__print" type="button" id="print">Save as PDF</button>
+  </header>
+  <main class="stage"><article class="sheet cvs" id="sheet"></article></main>
+  <noscript><p class="stage">This page builds the CV with JavaScript. Please enable it, or contact me from the <a href="/">home page</a>.</p></noscript>
+  <script type="module" src="/src/cv.js"></script>
+</body>
+</html>

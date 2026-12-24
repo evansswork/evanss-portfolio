@@ -1,7 +1,9 @@
 node_modules
 dist
-dist-single
 .DS_Store
 .vercel
 test-results
 playwright-report
+# foto sumber pribadi tetap lokal (repo ini publik); hanya sumber potret yang dipakai situs yang ikut
+assets/photos/*
+!assets/photos/evan-fleece.png

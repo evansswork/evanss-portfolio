@@ -1,105 +1,81 @@
-# Evan Suryadinata — Portfolio Website
+# Portofolio Evan Suryadinata
 
-Website portofolio pribadi **Evan Suryadinata S** — mahasiswa Informatika (AI Engineering) di Petra Christian University yang juga mengerjakan digital marketing, live commerce, video editing, dan scriptwriting.
+Situs statis dua halaman: portofolio (`/`) dan CV siap cetak (`/cv`).
+Live: https://evanss-portfolio.vercel.app
 
-Satu halaman interaktif bergaya poster: opening yang dibuka seperti timeline video editing lalu *final cut* ke hero 3D, mode **"Hiring for"** (Marketing / Tech) yang menyesuaikan seluruh halaman, timeline pengalaman, section "How I work" yang di-pin, case study dengan ringkasan 5 detik, grafik, dan bukti asli, medali Achievements, **dua CV ATS satu halaman** (Marketing & Tech), dan menu Ctrl/⌘ K. Semua isi diambil dari file data di `content/`.
+Semua isi berasal dari file data di `content/`. HTML halaman utama disusun saat build, jadi browser menerima
+halaman jadi dan hanya memuat ±1 kB JavaScript.
 
-Live: `https://<nama-proyek>.vercel.app` ← isi setelah deploy
+## Menjalankan
 
-## Go live dalam 10 menit
-
-1. `npm install` lalu `npm run verify` — pemeriksa konten, lint, typecheck, dan build harus lolos (peringatan dan TODO boleh).
-2. `content/settings.js`: set `openingPicker: false`, isi `siteUrl` setelah tahu alamat Vercel-mu.
-3. Push ke GitHub → vercel.com → **Add New Project** → pilih repo → **Deploy**.
-4. Buka situsnya di HP dan laptop, klik **View CV** di hero, lalu **Save as PDF** — itu CV-mu yang selalu sinkron dengan website.
-5. Bagikan link-nya. Untuk mengirim satu case study saja: `https://domainmu/#case-youthentic`.
-
----
-
-## Perintah utama
-
-| Perintah | Fungsi |
-|---|---|
-| `npm run dev` | Server lokal (http://localhost:5173) |
-| `npm run verify` | Pemeriksa konten + lint + typecheck + build |
-| `npm run test:e2e` | Test end-to-end desktop & mobile |
-| `npm run build:single` | Satu file HTML untuk dikirim tanpa hosting |
-
-Daftar lengkap: [docs/engineering.md](docs/engineering.md).
-
-## Struktur folder
-
-Aturan sederhana: **teks & link → `content/`**, **gambar & PDF → `public/`**, **kode → `src/`**.
-
-```
-evan-portfolio/
-├── content/             ← TEKS, LINK & SAKLAR — semua isi website (lihat content/README.md)
-│   ├── settings.js          opening, mode TODO, siteUrl, saklar fitur
-│   ├── profile.js           nama, hero, bio, angka, kontak, brand
-│   ├── experience.js        pengalaman per kelompok (timeline + daftar)
-│   ├── projects.js          proyek + case study (bukti, grafik, link)
-│   ├── achievements.js      penghargaan, kompetisi, seleksi
-│   ├── playbook.js          4 langkah "How I work"
-│   ├── skills.js · education.js · certificates.js · icons.js
-│   └── types.d.ts           skema data (autocomplete + npm run typecheck)
-├── public/              ← GAMBAR & PDF (path di content/ diawali "/")
-│   ├── images/              profile/, experience/, education/, projects/<slug>/, og.jpg
-│   ├── files/               cv/, certificates/, education/
-│   ├── icons/ · site.webmanifest · favicon.svg · 404.html
-├── src/                 ← KODE (lihat src/README.md)
-│   ├── main.js              urutan inisialisasi
-│   ├── core/                render konten, animasi scroll, smooth scroll
-│   ├── sections/            perilaku per section (hero-, experience-, work-, skills-, contact-, footer-, playbook, achievements)
-│   ├── dialogs/             case study, CV, menu cepat, lightbox
-│   ├── ui/                  komponen global (cursor, nav, suara, toast, marquee, dialog, files…)
-│   ├── openings/            animasi pembuka (zoom, paper, slot, none)
-│   ├── three/               scene 3D hero
-│   └── styles/              tokens, base, openings, sections, features
-├── scripts/             ← ALAT BUILD
-│   ├── check-content.mjs    pemeriksa konten (npm run check)
-│   ├── vite-plugins.mjs     SEO dari data, buang rujukan file hilang, preview satu file
-│   └── og-image/            generator gambar preview link
-├── tests/               ← test end-to-end Playwright (desktop + mobile)
-├── docs/                ← dokumentasi lengkap
-├── .github/workflows/   ← CI: check, lint, typecheck, build, test
-├── index.html · vite.config.js · vite.single.config.js · vercel.json
-├── eslint.config.js · jsconfig.json · playwright.config.js · .editorconfig · .nvmrc
-└── package.json · package-lock.json · CHANGELOG.md
+```bash
+npm install
+npm run dev        # http://localhost:5173, muat ulang otomatis saat content/ diubah
+npm run verify     # cek konten + lint + typecheck + build
+npm run test:e2e   # alur utama + audit aksesibilitas (pertama kali: npx playwright install chromium)
 ```
 
-## Dokumentasi
+Butuh Node 22 (lihat `.nvmrc`).
 
-| Dokumen | Isi |
-|---|---|
-| [docs/editing-content.md](docs/editing-content.md) | Mengedit teks, gambar, PDF, case study, pencapaian, TODO, FAQ |
-| [docs/features.md](docs/features.md) | Isi halaman, saklar `settings.js`, opening, fitur interaktif & file-nya |
-| [docs/cv-ats.md](docs/cv-ats.md) | Dua CV ATS 1 halaman: aturan HR yang dipakai, auto-fit, menyimpan PDF |
-| [docs/engineering.md](docs/engineering.md) | Perintah, kualitas, test, CI, build, deploy, keamanan, SEO, aksesibilitas, performa |
-| [docs/design-notes.md](docs/design-notes.md) | Catatan keputusan desain v1 → v13 |
-| [CHANGELOG.md](CHANGELOG.md) | Riwayat versi |
+## Mengubah isi
 
-## Checklist sebelum link dibagikan
+| File | Isi |
+| --- | --- |
+| `content/profile.js` | Nama, peran, paragraf pembuka, bio, angka utama, kontak, teks CV |
+| `content/experience.js` | Role per kelompok. `start`/`end` (`YYYY-MM`) menentukan bar di timeline |
+| `content/projects.js` | Daftar "Selected work" dan isi studi kasus |
+| `content/playbook.js` | Empat langkah di bagian Method |
+| `content/skills.js` | Skill per kelompok dan daftar tools |
+| `content/education.js`, `achievements.js`, `certificates.js` | Pendidikan, penghargaan, sertifikat |
+| `content/settings.js` | Alamat situs (`siteUrl`) dan saklar Vercel Analytics |
 
-- [ ] `content/settings.js` → `openingPicker: false`
-- [ ] Foto di `public/images/profile/`, CV di `public/files/cv/`
-- [ ] Screenshot bukti case study di `public/images/projects/<slug>/`
-- [ ] Link Canva/TikTok/GitHub di `content/projects.js` (cari `href: ''`)
-- [ ] Bagian `Replace me:` di proyek coding sudah diisi
-- [ ] PDF sertifikat & penghargaan sudah ditaruh (atau field-nya dikosongkan)
-- [ ] `index.html`: ganti `og:image` dan `url` di JSON-LD dengan domain Vercel-mu yang sebenarnya
-- [ ] Isi `profile.js → languages` (kemampuan bahasa) supaya tercetak di CV
-- [ ] Saat melamar: kirim link `…/?for=marketing` atau `…/?for=tech` sesuai lowongan, dan lampirkan CV versi yang sama
-- [ ] Klik **Show todos** di footer untuk melihat semua yang belum diisi, lalu lengkapi satu per satu
-- [ ] `npm run verify` lolos (dan `npm run test:e2e` kalau sempat)
-- [ ] Isi `settings.siteUrl` setelah deploy (muncul di CV)
-- [ ] Cek daftar tools di `content/skills.js` — TensorFlow disimpulkan dari kursus deep learning Dicoding-mu; hapus kalau tidak sesuai
-- [ ] (Opsional) `vercelAnalytics: true` + aktifkan Analytics di Vercel untuk tahu siapa saja yang membuka portofoliomu
-- [ ] Ganti link GitHub tiap proyek coding ke repo-nya masing-masing (sekarang masih ke profil `evansswork`)
-- [ ] Tambahkan screenshot yang caption-nya masih "(add screenshot)"
-- [ ] Buka di HP sekali — cek opening, hero, dan menu
+Aturan yang perlu diingat:
 
----
+- **Tautan bukti** (`proof`): `case:<slug proyek>`, `xp:<id role>`, `file:/files/x.pdf`, atau `url:https://…`.
+  `npm run check` menolak tautan yang tidak menunjuk ke mana pun.
+- **Gambar** ditaruh di `public/images/…` dan dirujuk dengan path mulai dari `/images/…`.
+  Gambar yang dirujuk tetapi tidak ada menggagalkan build.
+- **PDF** (sertifikat, piagam) ditaruh di `public/files/…`. Selama filenya belum ada, tautannya tidak ditampilkan.
+- Tulis hanya yang sudah benar-benar ada. Situs tidak punya mode "TODO": yang tertulis langsung tampil.
 
----
+## Foto profil
 
-Dibangun dengan Vite, Three.js, GSAP, Lenis, simple-icons; font dari Google Fonts. Desain & kode dibuat bersama Claude; konten & data: Evan Suryadinata S.
+Foto sumber disimpan di `assets/photos/` (tidak ikut di-deploy). Yang tampil di situs dibuat oleh skrip:
+
+```bash
+npm run portrait                                 # dari assets/photos/evan-fleece.png
+npm run portrait -- assets/photos/foto-baru.jpg  # dari foto lain (latar apa pun)
+npm run og                                       # perbarui gambar pratinjau tautan + ikon
+```
+
+Skrip memotong latar di komputer ini (Vision bawaan macOS, foto tidak dikirim ke mana pun), membingkainya
+seperti pasfoto setengah badan, menaikkan kontras, dan merapikan tepi potongan. Butuh macOS 14+, Xcode Command
+Line Tools dan ImageMagick 7 (`brew install imagemagick`). Foto sumber sebaiknya berdiri tegak menghadap kamera
+dan terlihat minimal sampai pinggang. Makin besar resolusi aslinya, makin tajam hasilnya: kirim file asli dari
+kamera, bukan salinan dari WhatsApp.
+
+## CV
+
+`/cv` menyusun CV dari `content/` dalam dua versi (Marketing, Tech) dengan format ATS dan otomatis dipadatkan
+supaya muat satu halaman A4. Tombol "Save as PDF" membuka dialog cetak browser.
+
+## Deploy
+
+Repo terhubung ke Vercel (proyek `evanss-portfolio`): setiap push ke `main` otomatis di-deploy.
+`vercel.json` mengatur header keamanan (CSP) dan cache.
+
+## Struktur
+
+```
+content/            data situs (yang paling sering diubah)
+src/render.js       menyusun HTML halaman utama dari content/ (dijalankan saat build)
+src/main.js         interaksi kecil: filter, dialog studi kasus, timeline
+src/cv.js           halaman CV
+src/styles/         site.css (halaman utama), cv.css
+scripts/            plugin Vite, pemeriksa konten, pengolah foto, pembuat gambar pratinjau
+tests/              Playwright: alur utama + aksesibilitas (axe)
+assets/photos/      foto sumber
+public/             file yang disajikan apa adanya (gambar, ikon, 404)
+```
+
+Versi lama (pulau 3D interaktif) tersimpan di branch lokal `archive/island-3d`.

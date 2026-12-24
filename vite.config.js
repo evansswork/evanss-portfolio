@@ -1,23 +1,12 @@
 import { defineConfig } from 'vite';
-import { siteMeta, stripMissingAssets } from './scripts/vite-plugins.mjs';
+import { site } from './scripts/vite-plugins.mjs';
 
-// Build situs untuk Vercel (output: dist/)
+// Dua halaman statis: index.html (portofolio) dan cv.html (CV siap cetak). Output: dist/
 export default defineConfig({
-  plugins: [stripMissingAssets(), siteMeta()],
+  plugins: [site()],
   build: {
-    outDir: 'dist',
-    target: 'es2020',
-    cssCodeSplit: false,
-    chunkSizeWarningLimit: 700, // three.js memang ±560 KB (±145 KB gzip) dan dipisah ke chunk sendiri
-    rollupOptions: {
-      output: {
-        // vendor dipisah supaya cache browser bertahan saat konten berubah
-        manualChunks(id) {
-          if (id.includes('node_modules/three')) return 'three';
-          if (id.includes('node_modules/gsap')) return 'gsap';
-          if (id.includes('node_modules/lenis')) return 'lenis';
-        },
-      },
-    },
+    target: 'es2022',
+    modulePreload: { polyfill: false },
+    rollupOptions: { input: ['index.html', 'cv.html'] },
   },
 });

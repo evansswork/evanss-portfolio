@@ -1,127 +1,84 @@
-// Alur utama yang harus selalu jalan. Dijalankan di desktop (1440×900) dan mobile (Pixel 7).
+// Alur utama situs: halaman tampil, filter, studi kasus, timeline → role, dan halaman CV.
 import { test, expect } from '@playwright/test';
 
-function trackErrors(page) {
+test('home page renders its content without errors', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  return errors;
-}
-
-test('home renders and the default opening finishes without errors', async ({ page }) => {
-  const errors = trackErrors(page);
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
   await page.goto('/');
-  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.locator('#hero-title')).toBeVisible();
-  await expect(page.locator('#hero-nametag')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('Evan Suryadinata');
+  await expect(page.locator('.work__list > li')).toHaveCount(9);
+  await expect(page.locator('.clip')).toHaveCount(14);
+  // potret termuat dan halaman tidak bisa digulir ke samping
+  expect(await page.locator('.hero__portrait img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.locator('body')).not.toContainText(/TODO|coming soon/i);
   expect(errors).toEqual([]);
 });
 
-test('opening plays fully once per session, then a short version', async ({ page }) => {
+test('work filter narrows the list', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.opening--edit')).toBeVisible();
-  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 15_000 });
-  await page.reload();
-  await expect(page.locator('.oe-caption')).toHaveText('Welcome back.', { timeout: 5_000 });
-  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 5_000 });
+  await page.getByRole('button', { name: 'Software' }).click();
+  await expect(page.locator('.work__list > li:visible')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Software' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All' }).click();
+  await expect(page.locator('.work__list > li:visible')).toHaveCount(9);
 });
 
-test('opening can be skipped with a key press', async ({ page }) => {
+test('case study opens from the list, moves to the next case and closes', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.opening--edit')).toBeVisible();
-  await page.keyboard.press('Space');
-  await expect(page.locator('.opening')).toHaveCount(0, { timeout: 3_000 });
-  await expect(page.locator('#hero-title')).toBeVisible();
-});
-
-test('layout never scrolls sideways', async ({ page }) => {
-  await page.goto('/?opening=none');
-  await expect(page.locator('#hero-title')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-});
-
-test('case study opens from a card, moves to the next one and deep-links', async ({ page }) => {
-  await page.goto('/?opening=none');
-  await page.locator('.project__card[data-case="youthentic"]').click();
-  await expect(page.locator('#modal.is-open')).toBeVisible();
+  await page.locator('.work__row').first().click();
+  const dialog = page.locator('dialog.case[open]');
+  await expect(dialog.getByRole('heading', { level: 2 })).toHaveText('Youthentic Perfume');
   await expect(page).toHaveURL(/#case-youthentic$/);
-  await expect(page.locator('.chart').first()).toBeVisible();
-  await page.locator('.case__navbtn--next').click();
-  await expect(page).toHaveURL(/#case-stimuler$/);
-  await page.goBack(); // tombol Back browser menutup modal, bukan meninggalkan situs
-  await expect(page.locator('#modal.is-open')).toHaveCount(0);
-  await expect(page).not.toHaveURL(/#case-/);
-  await page.goto('/?opening=none#case-natashagan'); // link yang ditempel di halaman yang sama
-  await expect(page.locator('#modal.is-open #modal-title')).toHaveText('Natasha Gan');
-});
-
-test('background is inert while a dialog is open', async ({ page }) => {
-  await page.goto('/?opening=none#case-digiflix');
-  await expect(page.locator('#modal.is-open')).toBeVisible();
-  expect(await page.evaluate(() => document.querySelector('#main').inert)).toBe(true);
+  await dialog.locator('.case__nav a').last().click();
+  await expect(page.locator('dialog.case[open]').getByRole('heading', { level: 2 })).toHaveText('Stimuler');
+  await expect(page.locator('dialog.case[open]')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.evaluate(() => document.querySelector('#main').inert)).toBe(false);
+  await expect(page.locator('dialog.case[open]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#case-/);
 });
 
-test('TODO markers stay hidden from visitors', async ({ page }) => {
-  await page.goto('/?opening=none#case-elite-scrim');
-  await expect(page.locator('#modal.is-open')).toBeVisible();
-  await expect(page.locator('#modal .todo-tag').first()).toBeHidden();
-  await expect(page.locator('.medal:visible')).toHaveCount(3);
+test('a direct link opens its case study, and a result links to its proof', async ({ page }) => {
+  await page.goto('/#case-natashagan');
+  await expect(page.locator('dialog.case[open]').getByRole('heading', { level: 2 })).toHaveText('Natasha Gan');
+  await expect(page.locator('dialog.case[open] .case__gallery img')).toHaveCount(3);
+  await page.locator('dialog.case[open] .case__close').click();
+  await page.locator('.results__item').first().click();
+  await expect(page.locator('dialog.case[open]').getByRole('heading', { level: 2 })).toHaveText('Stimuler');
 });
 
-test('skill stickers open their evidence panel', async ({ page }) => {
-  await page.goto('/?opening=none');
-  await page.locator('.skill', { hasText: 'Livestreaming' }).click();
-  await expect(page.locator('#evidence')).toBeVisible();
-  await expect(page.locator('.evidence__item')).toHaveCount(3);
+test('a timeline bar opens the role it stands for', async ({ page }) => {
+  await page.goto('/');
+  const role = page.locator('#role-youthentic');
+  await expect(role).not.toHaveAttribute('open', '');
+  // di layar sempit timeline digulir ke bulan terbaru, jadi klik lewat DOM
+  await page.locator('.clip[href="#role-youthentic"]').evaluate((a) => a.click());
+  await expect(role).toHaveAttribute('open', '');
+  await expect(role).toContainText('Grew sales 30% within two months');
+  await expect(role).toBeInViewport();
 });
 
-test('both CV versions use standard ATS sections and full month-year dates', async ({ page }) => {
-  await page.goto('/?opening=none#cv');
-  const cv = page.locator('#cv');
-  await expect(cv).toBeVisible();
-  for (const name of ['Summary', 'Skills', 'Experience', 'Achievements', 'Leadership & Activities', 'Education', 'Certifications']) {
-    await expect(cv.getByRole('heading', { name, exact: true })).toBeVisible();
-  }
-  // tidak ada tanggal "Jul – Aug 2026" (bulan tanpa tahun); setiap rentang = "Mon YYYY – …"
-  const text = await page.locator('#cv-sheet').innerText();
-  expect(text).not.toMatch(/\b[A-Z][a-z]{2} – [A-Z][a-z]{2} \d{4}/);
-  expect(text).not.toMatch(/\bI (blend|build|own)\b/); // summary tanpa kata ganti "I"
-  await page.locator('[data-cv-version="tech"]').click();
-  await expect(page).toHaveURL(/#cv-tech$/);
-  await expect(cv.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.title)).toContain('CV-Tech');
-});
-
-test('"Hiring for" tailors the page and is shareable', async ({ page }) => {
-  await page.goto('/?opening=none');
-  await page.locator('[data-focus-option="tech"]').click();
-  await expect(page).toHaveURL(/[?&]for=tech/);
-  await expect(page.locator('#hero-title')).toContainText(/Code that|Models that/);
-  await expect(page.locator('#process')).toBeHidden();
-  await expect(page.locator('.tabs__btn[data-tab="it"]')).toHaveAttribute('aria-selected', 'true');
-  await page.goto('/?opening=none&for=marketing');
-  await expect(page.locator('[data-focus-option="marketing"]')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#process')).toBeVisible();
-});
-
-test('case study opens with a five-second summary', async ({ page }) => {
-  await page.goto('/?opening=none#case-natashagan');
-  const tldr = page.locator('#modal .case__tldr');
-  await expect(tldr).toBeVisible();
-  await expect(tldr).toContainText('Role');
-  await expect(tldr).toContainText('Challenge');
-  await expect(tldr).toContainText('Outcome');
-});
-
-test('command palette jumps to a case study', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'keyboard shortcut is a desktop feature');
-  await page.goto('/?opening=none');
-  await expect(page.locator('#hero-title')).toBeVisible();
-  await page.keyboard.press('Control+k');
-  await expect(page.locator('#cmdk.is-open')).toBeVisible();
-  await page.keyboard.type('spaceshare');
-  await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/#case-spaceshare$/);
+test('CV page fits one A4 page and switches version', async ({ page }) => {
+  await page.goto('/cv');
+  const sheet = page.locator('#sheet');
+  await expect(sheet.locator('h1')).toHaveText('Evan Suryadinata S');
+  await expect(sheet).toContainText('Content Strategist & Video Editor');
+  // muat satu halaman: tinggi isi tidak melebihi area cetak A4 (297 mm - margin 22 mm)
+  const fits = await page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.className = 'sheet cvs probe';
+    probe.style.fontSize = document.querySelector('#sheet').style.fontSize;
+    probe.innerHTML = document.querySelector('#sheet').innerHTML;
+    document.body.appendChild(probe);
+    const ok = probe.scrollHeight <= ((297 - 22) * 96) / 25.4;
+    probe.remove();
+    return ok;
+  });
+  expect(fits).toBe(true);
+  await page.getByRole('button', { name: 'Tech' }).click();
+  await expect(sheet).toContainText('Web Development & Machine Learning Projects');
+  await expect(page).toHaveTitle('Evan-Suryadinata-CV-Tech');
+  await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible();
 });
